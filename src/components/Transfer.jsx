@@ -787,8 +787,11 @@ React.useEffect(() => {
     type="button"
     onClick={() => {
       if (isConnected && address) {
-        alert("Wallet connection verified.");
-      } else {
+      setShowAssetPopup(false);
+      openQuickSend();
+    }}
+    style={styles.quickSendButton}
+ else {
         alert("Please connect your wallet.");
       }
     }}
