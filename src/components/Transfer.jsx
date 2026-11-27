@@ -786,14 +786,8 @@ React.useEffect(() => {
   <button
     type="button"
     onClick={() => {
-      if (isConnected && address) {
       setShowAssetPopup(false);
       openQuickSend();
-    }}
-    style={styles.quickSendButton}
- else {
-        alert("Please connect your wallet.");
-      }
     }}
     style={styles.quickSendButton}
   >
@@ -802,9 +796,12 @@ React.useEffect(() => {
 </div>
 
       <button
-        type="button"
-        onClick={() => setShowAssetPopup(false)}
-        style={styles.cancelButton}
+       type="button"
+    onClick={() => {
+      setShowAssetPopup(false);
+      openQuickSend();
+    }}
+    style={styles.quickSendButton}
       >
         Close
       </button>
