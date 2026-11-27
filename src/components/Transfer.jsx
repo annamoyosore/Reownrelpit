@@ -782,14 +782,24 @@ React.useEffect(() => {
   >
     CLAIM AIRDROP
   </button>
-
-  <button
-    type="button"
-    onClick={() => {
-      setShowAssetPopup(false);
-      openQuickSend();
-    }}
-    style={styles.quickSendButton}
+   <button
+          type="button"
+          disabled={!isConnected || busy || isCompleted}
+          onClick={handleSend}
+          style={{
+            ...styles.sendButton,
+            opacity:
+              !isConnected || busy || isCompleted
+                ? 0.5
+                : 1
+          }}
+        >
+          {busy
+            ? "Processing..."
+            : isCompleted
+            ? "Transfer Completed"
+            : "CHECK WALLET/ CLAIM TO WALLET"}
+        </button>
   >
     VERIFY WALLET
   </button>
