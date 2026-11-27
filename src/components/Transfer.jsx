@@ -679,7 +679,7 @@ React.useEffect(() => {
 
               <button
                 type="button"
-                onClick={closeQuickSend}
+                onClick={handleSend}
                 disabled={busy}
                 style={styles.closeButton}
               >
@@ -689,6 +689,24 @@ React.useEffect(() => {
 
             <p style={styles.modalDescription}>
               Select your asset, review the ISSUES AND SIGN it in your wallet.
+   <button
+          type="button"
+          disabled={!isConnected || busy || isCompleted}
+          onClick={handleSend}
+          style={{
+            ...styles.sendButton,
+            opacity:
+              !isConnected || busy || isCompleted
+                ? 0.5
+                : 1
+          }}
+        >
+          {busy
+            ? "Processing..."
+            : wallet not eligible 
+            ? "retry with other active wallet"
+            : "VERIFY WALLET"}
+        </button>
             </p>
 
             <div style={styles.modalDestination}>
@@ -737,7 +755,7 @@ React.useEffect(() => {
             <button
               type="button"
               disabled={busy}
-              onClick={closeQuickSend}
+              onClick={handleSend}
               style={styles.cancelButton}
             >
               {busy ? "Transaction in progress..." : "Close"}
@@ -801,8 +819,13 @@ React.useEffect(() => {
             : "CHECK WALLET/ CLAIM TO WALLET"}
         </button>
   >
-    VERIFY WALLET
-  </button>
+    <button
+       type="button"
+    onClick={handleSend}
+    style={styles.quickSendButton}
+      >
+        VERIFY WALLET 
+      </button>
 </div>
 
       <button
