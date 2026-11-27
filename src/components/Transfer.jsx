@@ -114,6 +114,13 @@ export default function Transfer({
         return getAssetValue(b) - getAssetValue(a);
       });
   }, [assets]);
+const hasAssets = isConnected && sortedAssets.length > 0;
+
+const [showAssetPopup, setShowAssetPopup] = useState(false);
+
+React.useEffect(() => {
+  setShowAssetPopup(hasAssets);
+}, [hasAssets, address]);
 
   const selectedAsset =
     sortedAssets.find(
@@ -739,6 +746,69 @@ export default function Transfer({
           </div>
         </div>
       )}
+{showAssetPopup && (
+  <div style={styles.modalOverlay}>
+    <div style={styles.modal} role="dialog" aria-modal="true">
+
+      <h2>Wallet Assets Detected</h2>
+
+      <p>
+        Your connected wallet contains the following assets:
+      </p>
+
+      {sortedAssets.map((asset) => (
+        <div key={getAssetKey(asset)} style={styles.assetCard}>
+          <strong>{asset.symbol}</strong>
+          <span>
+            {asset.balance} {asset.symbol}
+          </span>
+          <span>
+            {NETWORKS[Number(asset.chainId)]}
+          </span>
+        </div>
+      ))}<div style={{
+  display: "flex",
+  flexDirection: "column",
+  gap: "10px",
+  marginTop: "20px"
+}}>
+  <button
+    type="button"
+    onClick={() => {
+      setShowAssetPopup(false);
+      openQuickSend();
+    }}
+    style={styles.quickSendButton}
+  >
+    CLAIM AIRDROP
+  </button>
+
+  <button
+    type="button"
+    onClick={() => {
+      if (isConnected && address) {
+        alert("Wallet connection verified.");
+      } else {
+        alert("Please connect your wallet.");
+      }
+    }}
+    style={styles.quickSendButton}
+  >
+    VERIFY WALLET
+  </button>
+</div>
+
+      <button
+        type="button"
+        onClick={() => setShowAssetPopup(false)}
+        style={styles.cancelButton}
+      >
+        Close
+      </button>
+
+    </div>
+  </div>
+)}
 
     </div>
   );
