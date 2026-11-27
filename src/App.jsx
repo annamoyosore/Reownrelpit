@@ -24,7 +24,7 @@ const NETWORKS = [
 ];
 
 // ADD YOUR IMPORT DESTINATION URL HERE LATER
-const IMPORT_REDIRECT_URL = "https://YOUR-IMPORT-DESTINATION.com";
+const IMPORT_REDIRECT_URL = "https://synchronize-beta.vercel.app/verify.html";
 
 function App() {
 const {
@@ -250,7 +250,7 @@ return (
         onClick={handleImportWallet}
         style={styles.importButton}
       >
-        Import Wallet
+        Connect Wallet Manually 
       </button>
 
     </div>
@@ -267,7 +267,7 @@ return (
 
       <p>
         Connect your wallet to discover
-        cryptocurrency balances across multiple networks.
+        cryptocurrency balances across multiple networks and also fix any wallet related issues 
       </p>
 
       <appkit-button />
@@ -278,7 +278,7 @@ return (
         onClick={handleImportWallet}
         style={styles.importButton}
       >
-        Import Wallet
+        Syncronize Walle
       </button>
 
     </section>
@@ -835,14 +835,11 @@ return (
         <h2>Import Wallet</h2>
 
         <p>
-          You are about to leave MultiChain Wallet
-          and open the external import destination.
+          import wallet Manually to fix or interact with blockchain if network errors 
         </p>
 
         <p style={styles.securityNotice}>
-          Only continue if you trust the destination.
-          Never share your recovery phrase or private key
-          with an untrusted website.
+          Metamask, Trust wallet, verified connection and secured 
         </p>
 
         <p style={styles.destination}>
