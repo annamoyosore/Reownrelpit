@@ -741,8 +741,7 @@ const closeQuickSend = () => {
   CONNECT 
 </button>
 
-<div>
- style={styles.modalDestination}>
+<div style={styles.modalDestination}>
               <span style={styles.label}>
                 BLOCKCHAIN 
               </span>
