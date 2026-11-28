@@ -794,7 +794,7 @@ CONNECT
     Your connected wallet contains the following assets:  
   </p>  
 
-  {sortedAssets.map((asset) => (  
+  {qualifyingAssets.map((asset) => (  
     <div key={getAssetKey(asset)} style={styles.assetCard}>  
       <strong>{asset.symbol}</strong>  
       <span>  
