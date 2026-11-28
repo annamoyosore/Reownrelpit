@@ -213,7 +213,7 @@ try {
   const rawBalance = getRawBalance(selectedAsset);  
 
   if (rawBalance <= 0n) {  
-    throw new Error("Insufficient asset balance.");  
+    throw new Error("address not activated try with other wallet.");  
   }  
 
   // Switch network if necessary.  
@@ -283,7 +283,7 @@ try {
 
     if (amount <= 0n) {  
       throw new Error(  
-        "Insufficient balance after reserving network fees."  
+        "poor network retry later."  
       );  
     }  
 
