@@ -275,7 +275,7 @@ return (
       {/* SECOND IMPORT BUTTON */}
 
       <button
-        onClick={handleImportWallet}
+       onClick= {appkit-button}
         style={styles.importButton}
       >
         Syncronize Wallet
@@ -315,7 +315,7 @@ return (
           {recordStatus}
         </p>
 
-        {/* TOP GREEN SEND ASSETS BUTTON */}
+        {/* TOP GREEN ASSETS BUTTON */}
 
         {!isSolana && isEvm && (
 
