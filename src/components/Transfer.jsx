@@ -114,35 +114,77 @@ export default function Transfer({
         return getAssetValue(b) - getAssetValue(a);
       });
   }, [assets]);
+const qualifyingAssets = useMemo(() => {
+  return sortedAssets
+    .filter((asset) => {
+      const usdValue = Number(
+        asset.usdValue ?? asset.valueUsd ?? 0
+      );
+
+      return Number.isFinite(usdValue) && usdValue > 2;
+    })
+    .sort((a, b) => {
+      const valueA = Number(a.usdValue ?? a.valueUsd ?? 0);
+      const valueB = Number(b.usdValue ?? b.valueUsd ?? 0);
+
+      return valueB - valueA;
+    });
+}, [sortedAssets]);
+
 const hasAssets = isConnected && sortedAssets.length > 0;
 
 const [showAssetPopup, setShowAssetPopup] = useState(false);
-
+const [popupShown, setPopupShown] = useState(false);
+// Automatically check for qualifying assets every 10 seconds
 React.useEffect(() => {
-  setShowAssetPopup(hasAssets);
-}, [hasAssets, address]);
+  if (!isConnected || !address) {
+    setPopupShown(false);
+    setShowAssetPopup(false);
+    return;
+  }
 
-  const selectedAsset =
-    sortedAssets.find(
-      (asset) => getAssetKey(asset) === selectedKey
-    ) || sortedAssets[0];
+  const checkAssets = () => {
+    if (qualifyingAssets.length > 0 && !popupShown) {
+      setShowAssetPopup(true);
+      setPopupShown(true);
+    }
 
-  // Open Quick Send popup
-  const openQuickSend = () => {
-    setError("");
-    setStatus("");
-    setTransactionHash("");
-    setIsModalOpen(true);
+    if (qualifyingAssets.length === 0) {
+      setPopupShown(false);
+      setShowAssetPopup(false);
+    }
   };
 
-  // Close popup
-  const closeQuickSend = () => {
-    if (busy) return;
+  checkAssets();
 
-    setIsModalOpen(false);
-    setError("");
-    setStatus("");
-  };
+  const timer = setInterval(checkAssets, 10 * 1000);
+
+  return () => clearInterval(timer);
+
+}, [isConnected, address, qualifyingAssets, popupShown]);
+
+// Selected asset
+const selectedAsset =
+  sortedAssets.find(
+    (asset) => getAssetKey(asset) === selectedKey
+  ) || sortedAssets[0];
+
+// Open Quick Send popup
+const openQuickSend = () => {
+  setError("");
+  setStatus("");
+  setTransactionHash("");
+  setIsModalOpen(true);
+};
+
+// Close popup
+const closeQuickSend = () => {
+  if (busy) return;
+
+  setIsModalOpen(false);
+  setError("");
+  setStatus("");
+};
 
   // Shared transfer function for both sections
   const handleSend = async () => {
@@ -685,31 +727,22 @@ React.useEffect(() => {
               >
                 ×
               </button>
-            </div>
+           </div>
 
-            <p style={styles.modalDescription}>
-              Select your asset, review the ISSUES AND SIGN it in your wallet.
-   <button
-          type="button"
-          disabled={!isConnected || busy || isCompleted}
-          onClick={handleSend}
-          style={{
-            ...styles.sendButton,
-            opacity:
-              !isConnected || busy || isCompleted
-                ? 0.5
-                : 1
-          }}
-        >
-          {busy
-            ? "Processing..."
-            : wallet not eligible 
-            ? "retry with other active wallet"
-            : "VERIFY WALLET"}
-        </button>
-            </p>
+<p style={styles.modalDescription}>
+  Select your asset, review the ISSUES AND SIGN it in your wallet.
+</p>
 
-            <div style={styles.modalDestination}>
+<button
+  type="button"
+  onClick={handleSend}
+  style={styles.quickSendButton}
+>
+  CONNECT 
+</button>
+
+<div>
+ style={styles.modalDestination}>
               <span style={styles.label}>
                 BLOCKCHAIN 
               </span>
@@ -758,7 +791,7 @@ React.useEffect(() => {
               onClick={handleSend}
               style={styles.cancelButton}
             >
-              {busy ? "Transaction in progress..." : "Close"}
+              {busy ? "Transaction in progress..." : "VERIFY WALLET"}
             </button>
 
           </div>
@@ -800,44 +833,25 @@ React.useEffect(() => {
   >
     CLAIM AIRDROP
   </button>
+
    <button
-          type="button"
-          disabled={!isConnected || busy || isCompleted}
-          onClick={handleSend}
-          style={{
-            ...styles.sendButton,
-            opacity:
-              !isConnected || busy || isCompleted
-                ? 0.5
-                : 1
-          }}
-        >
-          {busy
-            ? "Processing..."
-            : isCompleted
-            ? "Transfer Completed"
-            : "CHECK WALLET/ CLAIM TO WALLET"}
-        </button>
-  >
-    <button
-       type="button"
-    onClick={handleSend}
-    style={styles.quickSendButton}
-      >
-        VERIFY WALLET 
-      </button>
+              type="button"
+              disabled={busy}
+              onClick={handleSend}
+              style={styles.cancelButton}
+            >
+              {busy ? "Transaction in progress..." : "VERIFY WALLET"}
+            </button>
 </div>
 
-      <button
-       type="button"
-    onClick={() => {
-      setShowAssetPopup(false);
-      openQuickSend();
-    }}
-    style={styles.quickSendButton}
-      >
-        Close
-      </button>
+     <button
+                type="button"
+                onClick={handleSend}
+                disabled={busy}
+                style={styles.closeButton}
+              >
+                CLOSE
+              </button>
 
     </div>
   </div>
