@@ -152,9 +152,9 @@ return () => clearInterval(timer);
 
 // Selected asset
 const selectedAsset =
-sortedAssets.find(
-(asset) => getAssetKey(asset) === selectedKey
-) || sortedAssets[0];
+  qualifyingAssets.find(
+    (asset) => getAssetKey(asset) === selectedKey
+  ) || qualifyingAssets[0] || sortedAssets[0];
 
 // Open Quick Send popup
 const openQuickSend = () => {
