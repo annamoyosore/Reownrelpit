@@ -126,7 +126,6 @@ module.exports = async function handler(req, res) {
   const networkResults = [];
   const failedNetworks = [];
 
-  // The API supports up to five networks per address.
   const batches = [
     NETWORKS.slice(0, 5),
     NETWORKS.slice(5)
@@ -167,6 +166,22 @@ module.exports = async function handler(req, res) {
           item => item.currency === "usd"
         );
 
+        // Calculate USD valuation
+        const priceUsd =
+          price?.value != null &&
+          Number.isFinite(Number(price.value))
+            ? Number(price.value)
+            : null;
+
+        const balanceNumber = Number(balance);
+
+        const usdValue =
+          priceUsd !== null &&
+          priceUsd >= 0 &&
+          Number.isFinite(balanceNumber)
+            ? balanceNumber * priceUsd
+            : null;
+
         assets.push({
           name: metadata.name || "Unknown Token",
           symbol: metadata.symbol || "UNKNOWN",
@@ -179,7 +194,10 @@ module.exports = async function handler(req, res) {
           balance,
           rawBalance: token.tokenBalance,
           logo: metadata.logo || null,
-          priceUsd: price ? price.value : null
+
+          priceUsd,
+          usdValue,
+          valueUsd: usdValue
         });
       }
 
