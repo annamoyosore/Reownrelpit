@@ -16,6 +16,7 @@ import {
 } from "./services/balanceService.js";
 
 import Transfer from "./components/Transfer.jsx";
+import SolanaTransfer from "./components/SolanaTransfer.jsx";
 
 const NETWORKS = [
   "Ethereum",
@@ -560,9 +561,12 @@ function App() {
 
               </section>
 
-              <p style={styles.warning}>
-                Solana transfers are not yet enabled.
-              </p>
+              {/* SOLANA TRANSFER COMPONENT */}
+
+              <SolanaTransfer
+                assets={assets}
+                onRefresh={scanWallet}
+              />
 
             </>
 
