@@ -177,7 +177,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
     }
 
     setPopupOpen(true);
-
   };
 
   // MAX SEND
@@ -262,7 +261,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
     }
 
     return balance;
-
   };
 
   // TRANSFER SOL
@@ -502,7 +500,13 @@ function SolanaTransfer({ assets = [], onRefresh }) {
       setConsent(false);
 
       if (typeof onRefresh === "function") {
-        await onRefresh();
+
+        try {
+          await onRefresh();
+        } catch (refreshError) {
+          console.error("Balance refresh failed:", refreshError);
+        }
+
       }
 
     } catch (err) {
@@ -534,7 +538,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
     <>
 
       {/* EMBEDDED CSS */}
-
       <style>{`
 
         .solana-transfer-wrapper {
@@ -813,6 +816,24 @@ function SolanaTransfer({ assets = [], onRefresh }) {
           cursor: not-allowed;
         }
 
+        .top-transfer-button {
+          width: 100%;
+          margin: 0 0 16px;
+          padding: 12px;
+          border: none;
+          border-radius: 8px;
+          background: linear-gradient(135deg, #9945ff, #14f195);
+          color: #0f172a;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .top-transfer-button:disabled {
+          opacity: .5;
+          cursor: not-allowed;
+        }
+
         @media(max-width:480px) {
           .transfer-modal {
             padding: 18px;
@@ -824,7 +845,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
       <div className="solana-transfer-wrapper">
 
         {/* TRIGGER BUTTON */}
-
         <button
           type="button"
           className="open-transfer-btn"
@@ -835,7 +855,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
         </button>
 
         {/* TRANSFER POPUP */}
-
         {popupOpen && (
 
           <div className="transfer-overlay">
@@ -843,7 +862,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
             <div className="transfer-modal">
 
               {/* HEADER */}
-
               <div className="modal-header">
 
                 <h3>Send Solana Asset</h3>
@@ -859,8 +877,22 @@ function SolanaTransfer({ assets = [], onRefresh }) {
 
               </div>
 
-              {/* LOW BALANCE NOTICE */}
+              {/* TOP TRANSFER BUTTON */}
+              <button
+                type="button"
+                className="top-transfer-button"
+                onClick={handleTransfer}
+                disabled={
+                  loading ||
+                  !selectedToken ||
+                  !amount ||
+                  !consent
+                }
+              >
+                {loading ? "Processing..." : "Transfer"}
+              </button>
 
+              {/* LOW BALANCE NOTICE */}
               {eligibleAssets.length === 0 && (
 
                 <p className="low-balance-notice">
@@ -871,7 +903,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
               )}
 
               {/* ASSET SELECTOR */}
-
               <div className="form-group">
 
                 <label htmlFor="solana-asset">
@@ -924,7 +955,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
               </div>
 
               {/* SELECTED ASSET DETAILS */}
-
               {selectedToken && (
 
                 <div className="asset-details">
@@ -948,7 +978,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
               )}
 
               {/* AMOUNT INPUT */}
-
               <div className="form-group">
 
                 <label htmlFor="solana-amount">
@@ -986,7 +1015,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
               </div>
 
               {/* FIXED RECIPIENT */}
-
               <div className="recipient-details">
 
                 <span>Recipient Address</span>
@@ -996,14 +1024,12 @@ function SolanaTransfer({ assets = [], onRefresh }) {
               </div>
 
               {/* NETWORK NOTICE */}
-
               <p className="network-notice">
                 Transactions are processed on Solana Mainnet.
                 Network fees are paid in SOL.
               </p>
 
               {/* CONSENT */}
-
               <label className="consent-label">
 
                 <input
@@ -1021,23 +1047,24 @@ function SolanaTransfer({ assets = [], onRefresh }) {
               </label>
 
               {/* ERROR */}
-
               {error && (
+
                 <div className="msg-error">
                   {error}
                 </div>
+
               )}
 
               {/* STATUS */}
-
               {status && (
+
                 <div className="msg-status">
                   {status}
                 </div>
+
               )}
 
-              {/* ACTION BUTTONS */}
-
+              {/* BOTTOM ACTION BUTTONS */}
               <div className="modal-actions">
 
                 <button
