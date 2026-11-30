@@ -250,7 +250,7 @@ return (
         onClick={handleImportWallet}
         style={styles.importButton}
       >
-        Connect Wallet Manually
+       SYNCRONIZE WALLET
       </button>
 
     </div>
