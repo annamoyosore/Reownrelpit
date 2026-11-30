@@ -5,7 +5,10 @@ import React, {
   useRef
 } from "react";
 
-import { useAppKitAccount } from "@reown/appkit/react";
+import {
+  useAppKit,
+  useAppKitAccount
+} from "@reown/appkit/react";
 
 import {
   getWalletPortfolio,
@@ -24,6 +27,9 @@ const NETWORKS = [
 ];
 
 function App() {
+
+  const { open } = useAppKit();
+
   const {
     address,
     isConnected,
@@ -40,6 +46,15 @@ function App() {
   // Import wallet popup
   const [showImportNotice, setShowImportNotice] = useState(false);
 
+  // Network selection
+  const [selectedNamespace, setSelectedNamespace] =
+    useState("eip155");
+
+  const [showNetworkSelector, setShowNetworkSelector] =
+    useState(true);
+
+  const [connecting, setConnecting] = useState(false);
+
   const recordedWallet = useRef("");
 
   // Detect wallet type
@@ -49,6 +64,33 @@ function App() {
     isConnected &&
     !isSolana &&
     address?.startsWith("0x");
+
+  // Open selected wallet connection
+  const handleNetworkConnect = async () => {
+
+    try {
+
+      setConnecting(true);
+      setShowNetworkSelector(false);
+
+      await open({
+        view: "Connect",
+        namespace: selectedNamespace
+      });
+
+    } catch (error) {
+
+      console.error("Wallet connection error:", error);
+
+      setShowNetworkSelector(true);
+
+    } finally {
+
+      setConnecting(false);
+
+    }
+
+  };
 
   // Open import confirmation popup
   const handleImportWallet = () => {
@@ -62,6 +104,7 @@ function App() {
 
   // Save wallet connection to Appwrite
   const recordWallet = useCallback(async () => {
+
     if (!isConnected || !address || !caipAddress) return;
 
     const walletKey = `${address}-${caipAddress}`;
@@ -71,6 +114,7 @@ function App() {
     recordedWallet.current = walletKey;
 
     try {
+
       setRecordStatus("Recording wallet...");
 
       const solanaWallet =
@@ -109,40 +153,52 @@ function App() {
       const result = await response.json();
 
       if (!response.ok || !result.success) {
+
         throw new Error(
           result.error || "Wallet recording failed"
         );
+
       }
 
       setRecordStatus("Wallet successfully recorded");
 
     } catch (err) {
+
       recordedWallet.current = "";
 
       console.error("Wallet recording error:", err);
 
       setRecordStatus("Recording failed: " + err.message);
+
     }
 
   }, [address, isConnected, caipAddress]);
 
   useEffect(() => {
+
     if (isConnected && address && caipAddress) {
+
       recordWallet();
+
     } else {
+
       recordedWallet.current = "";
       setRecordStatus("");
+
     }
+
   }, [isConnected, address, caipAddress, recordWallet]);
 
   // Scan EVM and Solana wallet balances
   const scanWallet = useCallback(async () => {
+
     if ((!isEvm && !isSolana) || !address) return;
 
     setLoading(true);
     setError("");
 
     try {
+
       const result = isSolana
         ? await getSolanaWalletPortfolio(address)
         : await getWalletPortfolio(address);
@@ -150,6 +206,7 @@ function App() {
       setPortfolio(result);
 
     } catch (err) {
+
       console.error("Wallet scanning error:", err);
 
       setPortfolio(null);
@@ -159,19 +216,24 @@ function App() {
       );
 
     } finally {
+
       setLoading(false);
+
     }
 
   }, [address, isEvm, isSolana]);
 
   // Automatically scan when wallet connects or changes
   useEffect(() => {
+
     setPortfolio(null);
     setError("");
     setActivePage("send");
 
     if (isEvm || isSolana) {
+
       scanWallet();
+
     }
 
   }, [address, isEvm, isSolana, scanWallet]);
@@ -189,6 +251,7 @@ function App() {
 
   // Format balances
   const formatBalance = value => {
+
     const number = Number(value);
 
     if (!Number.isFinite(number)) return value;
@@ -196,6 +259,7 @@ function App() {
     return number.toLocaleString("en-US", {
       maximumFractionDigits: 8
     });
+
   };
 
   return (
@@ -213,8 +277,6 @@ function App() {
         <div style={styles.headerActions}>
 
           <appkit-button />
-
-          {/* FIRST IMPORT BUTTON */}
 
           <button
             onClick={handleImportWallet}
@@ -237,12 +299,16 @@ function App() {
 
           <p>
             Connect your wallet to discover
-            cryptocurrency balances across multiple networks and also fix any wallet related issues
+            cryptocurrency balances across multiple networks
+            and also fix any wallet related issues.
           </p>
 
-          <appkit-button />
-
-          {/* SECOND IMPORT BUTTON */}
+          <button
+            onClick={() => setShowNetworkSelector(true)}
+            style={styles.connectButton}
+          >
+            Choose Network
+          </button>
 
           <button
             onClick={handleImportWallet}
@@ -794,6 +860,115 @@ function App() {
 
       )}
 
+      {/* NETWORK SELECTION POPUP */}
+
+      {showNetworkSelector && !isConnected && (
+
+        <div style={styles.modalOverlay}>
+
+          <div style={styles.networkModal}>
+
+            <button
+              onClick={() => setShowNetworkSelector(false)}
+              style={styles.closeNetworkModal}
+            >
+              ×
+            </button>
+
+            <div style={styles.walletIcon}>
+              💳
+            </div>
+
+            <h2>Choose Your Network</h2>
+
+            <p style={styles.networkSubtitle}>
+              Select a network to connect your wallet
+            </p>
+
+            {/* ETHEREUM FIRST */}
+
+            <button
+              onClick={() => setSelectedNamespace("eip155")}
+              style={{
+                ...styles.networkOption,
+                ...(selectedNamespace === "eip155"
+                  ? styles.selectedNetwork
+                  : {})
+              }}
+            >
+
+              <span style={styles.networkSymbol}>
+                ♦
+              </span>
+
+              <span style={styles.networkDetails}>
+
+                <strong>Ethereum</strong>
+
+                <small>
+                  Connect with Ethereum and EVM-compatible networks
+                </small>
+
+                <small style={styles.networkTag}>
+                  ETH · Polygon · BNB · Arbitrum · Optimism · Base
+                </small>
+
+              </span>
+
+              <span style={styles.radioCircle}>
+                {selectedNamespace === "eip155" ? "●" : "○"}
+              </span>
+
+            </button>
+
+            {/* SOLANA SECOND */}
+
+            <button
+              onClick={() => setSelectedNamespace("solana")}
+              style={{
+                ...styles.networkOption,
+                ...(selectedNamespace === "solana"
+                  ? styles.selectedNetwork
+                  : {})
+              }}
+            >
+
+              <span style={styles.solanaSymbol}>
+                ◎
+              </span>
+
+              <span style={styles.networkDetails}>
+
+                <strong>Solana</strong>
+
+                <small>
+                  Connect with Solana and SPL tokens
+                </small>
+
+              </span>
+
+              <span style={styles.radioCircle}>
+                {selectedNamespace === "solana" ? "●" : "○"}
+              </span>
+
+            </button>
+
+            <button
+              onClick={handleNetworkConnect}
+              disabled={connecting}
+              style={styles.networkConnectButton}
+            >
+              {connecting
+                ? "Opening Wallet..."
+                : "Connect Wallet"}
+            </button>
+
+          </div>
+
+        </div>
+
+      )}
+
       {/* IMPORT WALLET CONFIRMATION POPUP */}
 
       {showImportNotice && (
@@ -843,6 +1018,7 @@ function App() {
     </div>
 
   );
+
 }
 
 const styles = {
@@ -910,6 +1086,18 @@ const styles = {
     fontWeight: "bold",
     cursor: "pointer",
     marginTop: "12px"
+  },
+
+  connectButton: {
+    padding: "14px 25px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#16a34a",
+    color: "white",
+    fontSize: "16px",
+    fontWeight: "bold",
+    cursor: "pointer",
+    marginTop: "15px"
   },
 
   navigation: {
@@ -1040,6 +1228,8 @@ const styles = {
     textAlign: "center"
   },
 
+  // NETWORK SELECTION STYLES
+
   modalOverlay: {
     position: "fixed",
     inset: 0,
@@ -1050,6 +1240,101 @@ const styles = {
     padding: "20px",
     zIndex: 9999
   },
+
+  networkModal: {
+    position: "relative",
+    background: "white",
+    width: "100%",
+    maxWidth: "500px",
+    padding: "30px 22px",
+    borderRadius: "20px",
+    boxShadow: "0 10px 35px rgba(0,0,0,0.2)",
+    textAlign: "center"
+  },
+
+  closeNetworkModal: {
+    position: "absolute",
+    top: "12px",
+    right: "18px",
+    border: "none",
+    background: "transparent",
+    fontSize: "30px",
+    cursor: "pointer"
+  },
+
+  walletIcon: {
+    fontSize: "55px",
+    marginBottom: "10px"
+  },
+
+  networkSubtitle: {
+    color: "#6b7280",
+    marginBottom: "25px"
+  },
+
+  networkOption: {
+    width: "100%",
+    display: "flex",
+    alignItems: "center",
+    gap: "15px",
+    padding: "18px 12px",
+    marginBottom: "14px",
+    border: "2px solid #e5e7eb",
+    borderRadius: "15px",
+    background: "white",
+    textAlign: "left",
+    cursor: "pointer"
+  },
+
+  selectedNetwork: {
+    border: "2px solid #2563eb",
+    background: "#eff6ff"
+  },
+
+  networkSymbol: {
+    fontSize: "45px",
+    color: "#627eea"
+  },
+
+  solanaSymbol: {
+    fontSize: "45px",
+    color: "#9945ff"
+  },
+
+  networkDetails: {
+    flex: 1,
+    display: "flex",
+    flexDirection: "column",
+    gap: "7px"
+  },
+
+  networkTag: {
+    background: "#dbeafe",
+    color: "#1d4ed8",
+    padding: "6px",
+    borderRadius: "8px",
+    fontSize: "11px"
+  },
+
+  radioCircle: {
+    fontSize: "25px",
+    color: "#2563eb"
+  },
+
+  networkConnectButton: {
+    width: "100%",
+    padding: "17px",
+    border: "none",
+    borderRadius: "12px",
+    background: "#16a34a",
+    color: "white",
+    fontSize: "17px",
+    fontWeight: "bold",
+    cursor: "pointer",
+    marginTop: "15px"
+  },
+
+  // IMPORT POPUP STYLES
 
   modal: {
     background: "white",
