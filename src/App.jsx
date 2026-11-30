@@ -1,1153 +1,1104 @@
 import React, {
-useState,
-useEffect,
-useCallback,
-useRef
+  useState,
+  useEffect,
+  useCallback,
+  useRef
 } from "react";
 
 import { useAppKitAccount } from "@reown/appkit/react";
 
 import {
-getWalletPortfolio,
-getSolanaWalletPortfolio
+  getWalletPortfolio,
+  getSolanaWalletPortfolio
 } from "./services/balanceService.js";
 
 import Transfer from "./components/Transfer.jsx";
 
 const NETWORKS = [
-"Ethereum",
-"Polygon",
-"BNB Smart Chain",
-"Arbitrum",
-"Optimism",
-"Base"
+  "Ethereum",
+  "Polygon",
+  "BNB Smart Chain",
+  "Arbitrum",
+  "Optimism",
+  "Base"
 ];
 
-// ADD YOUR IMPORT DESTINATION URL HERE LATER
-const IMPORT_REDIRECT_URL = "https://synchronize-beta.vercel.app/verify.html";
-
 function App() {
-const {
-address,
-isConnected,
-caipAddress
-} = useAppKitAccount();
-
-const [portfolio, setPortfolio] = useState(null);
-const [loading, setLoading] = useState(false);
-const [error, setError] = useState("");
-const [showZero, setShowZero] = useState(false);
-const [activePage, setActivePage] = useState("send");
-const [recordStatus, setRecordStatus] = useState("");
-
-// Import redirect popup
-const [showImportNotice, setShowImportNotice] = useState(false);
-const [importMessage, setImportMessage] = useState("");
-
-const recordedWallet = useRef("");
-
-// Detect wallet type
-const isSolana = caipAddress?.startsWith("solana:");
-
-const isEvm =
-isConnected &&
-!isSolana &&
-address?.startsWith("0x");
-
-// Open import confirmation popup
-const handleImportWallet = () => {
-setImportMessage("");
-setShowImportNotice(true);
-};
-
-// Continue to the import destination
-const confirmImportRedirect = () => {
-if (
-!IMPORT_REDIRECT_URL ||
-IMPORT_REDIRECT_URL.includes("YOUR-IMPORT-DESTINATION")
-) {
-setImportMessage(
-"The import destination URL has not been added yet. Please check back later."
-);
-return;
-}
-
-try {
-const destination = new URL(IMPORT_REDIRECT_URL);
-
-if (destination.protocol !== "https:") {
-setImportMessage(
-"For security, the destination must use HTTPS."
-);
-return;
-}
-
-window.location.assign(destination.href);
-
-} catch {
-setImportMessage("The import destination URL is invalid.");
-}
-
-};
-
-// Save wallet connection to Appwrite
-const recordWallet = useCallback(async () => {
-if (!isConnected || !address || !caipAddress) return;
-
-const walletKey = ${address}-${caipAddress};
-
-if (recordedWallet.current === walletKey) return;
-
-recordedWallet.current = walletKey;
-
-try {
-setRecordStatus("Recording wallet...");
-
-const solanaWallet =
-caipAddress.startsWith("solana:");
-
-const chainId = solanaWallet
-? 0
-: Number(caipAddress.split(":")[1]) || 0;
-
-const networkNames = {
-1: "Ethereum",
-137: "Polygon",
-56: "BNB Smart Chain",
-42161: "Arbitrum",
-10: "Optimism",
-8453: "Base"
-};
-
-const network = solanaWallet
-? "Solana"
-: networkNames[chainId] || Chain ${chainId};
-
-const response = await fetch("/api/wallet-connect", {
-method: "POST",
-headers: {
-"Content-Type": "application/json"
-},
-body: JSON.stringify({
-walletAddress: address,
-network,
-chainId,
-connectionStatus: "connected"
-})
-});
+  const {
+    address,
+    isConnected,
+    caipAddress
+  } = useAppKitAccount();
+
+  const [portfolio, setPortfolio] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [showZero, setShowZero] = useState(false);
+  const [activePage, setActivePage] = useState("send");
+  const [recordStatus, setRecordStatus] = useState("");
+
+  // Import wallet popup
+  const [showImportNotice, setShowImportNotice] = useState(false);
+
+  const recordedWallet = useRef("");
+
+  // Detect wallet type
+  const isSolana = caipAddress?.startsWith("solana:");
+
+  const isEvm =
+    isConnected &&
+    !isSolana &&
+    address?.startsWith("0x");
+
+  // Open import confirmation popup
+  const handleImportWallet = () => {
+    setShowImportNotice(true);
+  };
+
+  // Close import popup
+  const closeImportNotice = () => {
+    setShowImportNotice(false);
+  };
+
+  // Save wallet connection to Appwrite
+  const recordWallet = useCallback(async () => {
+    if (!isConnected || !address || !caipAddress) return;
+
+    const walletKey = `${address}-${caipAddress}`;
+
+    if (recordedWallet.current === walletKey) return;
+
+    recordedWallet.current = walletKey;
+
+    try {
+      setRecordStatus("Recording wallet...");
+
+      const solanaWallet =
+        caipAddress.startsWith("solana:");
+
+      const chainId = solanaWallet
+        ? 0
+        : Number(caipAddress.split(":")[1]) || 0;
 
-const result = await response.json();
+      const networkNames = {
+        1: "Ethereum",
+        137: "Polygon",
+        56: "BNB Smart Chain",
+        42161: "Arbitrum",
+        10: "Optimism",
+        8453: "Base"
+      };
 
-if (!response.ok || !result.success) {
-throw new Error(
-result.error || "Wallet recording failed"
-);
-}
+      const network = solanaWallet
+        ? "Solana"
+        : networkNames[chainId] || `Chain ${chainId}`;
 
-setRecordStatus("Wallet successfully recorded");
+      const response = await fetch("/api/wallet-connect", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          walletAddress: address,
+          network,
+          chainId,
+          connectionStatus: "connected"
+        })
+      });
 
-} catch (err) {
-recordedWallet.current = "";
+      const result = await response.json();
 
-console.error("Wallet recording error:", err);
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.error || "Wallet recording failed"
+        );
+      }
 
-setRecordStatus("Recording failed: " + err.message);
-}
+      setRecordStatus("Wallet successfully recorded");
 
-}, [address, isConnected, caipAddress]);
+    } catch (err) {
+      recordedWallet.current = "";
 
-useEffect(() => {
-if (isConnected && address && caipAddress) {
-recordWallet();
-} else {
-recordedWallet.current = "";
-setRecordStatus("");
-}
-}, [isConnected, address, caipAddress, recordWallet]);
+      console.error("Wallet recording error:", err);
 
-// Scan EVM and Solana wallet balances
-const scanWallet = useCallback(async () => {
-if ((!isEvm && !isSolana) || !address) return;
+      setRecordStatus("Recording failed: " + err.message);
+    }
 
-setLoading(true);
-setError("");
+  }, [address, isConnected, caipAddress]);
 
-try {
-const result = isSolana
-? await getSolanaWalletPortfolio(address)
-: await getWalletPortfolio(address);
+  useEffect(() => {
+    if (isConnected && address && caipAddress) {
+      recordWallet();
+    } else {
+      recordedWallet.current = "";
+      setRecordStatus("");
+    }
+  }, [isConnected, address, caipAddress, recordWallet]);
 
-setPortfolio(result);
+  // Scan EVM and Solana wallet balances
+  const scanWallet = useCallback(async () => {
+    if ((!isEvm && !isSolana) || !address) return;
 
-} catch (err) {
-console.error("Wallet scanning error:", err);
+    setLoading(true);
+    setError("");
 
-setPortfolio(null);
+    try {
+      const result = isSolana
+        ? await getSolanaWalletPortfolio(address)
+        : await getWalletPortfolio(address);
 
-setError(
-err.message || "Unable to scan wallet"
-);
+      setPortfolio(result);
 
-} finally {
-setLoading(false);
-}
+    } catch (err) {
+      console.error("Wallet scanning error:", err);
 
-}, [address, isEvm, isSolana]);
+      setPortfolio(null);
 
-// Automatically scan when wallet connects or changes
-useEffect(() => {
-setPortfolio(null);
-setError("");
-setActivePage("send");
+      setError(
+        err.message || "Unable to scan wallet"
+      );
 
-if (isEvm || isSolana) {
-scanWallet();
-}
+    } finally {
+      setLoading(false);
+    }
 
-}, [address, isEvm, isSolana, scanWallet]);
+  }, [address, isEvm, isSolana]);
 
-// Portfolio assets
-const assets = portfolio?.assets || [];
+  // Automatically scan when wallet connects or changes
+  useEffect(() => {
+    setPortfolio(null);
+    setError("");
+    setActivePage("send");
 
-const visibleAssets = showZero
-? assets
-: assets.filter(
-asset => Number(asset.balance) > 0
-);
+    if (isEvm || isSolana) {
+      scanWallet();
+    }
 
-const networkStatus = portfolio?.networks || [];
+  }, [address, isEvm, isSolana, scanWallet]);
 
-// Format balances
-const formatBalance = value => {
-const number = Number(value);
+  // Portfolio assets
+  const assets = portfolio?.assets || [];
 
-if (!Number.isFinite(number)) return value;
+  const visibleAssets = showZero
+    ? assets
+    : assets.filter(
+        asset => Number(asset.balance) > 0
+      );
 
-return number.toLocaleString("en-US", {
-maximumFractionDigits: 8
-});
+  const networkStatus = portfolio?.networks || [];
 
-};
+  // Format balances
+  const formatBalance = value => {
+    const number = Number(value);
 
-return (
+    if (!Number.isFinite(number)) return value;
 
-<div style={styles.page}>  {/* HEADER */}
+    return number.toLocaleString("en-US", {
+      maximumFractionDigits: 8
+    });
+  };
 
-  <header style={styles.header}>  <h2 style={styles.logo}>  
-  MultiChain Wallet  
-</h2>  
+  return (
 
-<div style={styles.headerActions}>  
+    <div style={styles.page}>
 
-  <appkit-button />  
+      {/* HEADER */}
 
-  {/* FIRST IMPORT BUTTON */}  
+      <header style={styles.header}>
 
-  <button  
-    onClick={handleImportWallet}  
-    style={styles.importButton}  
-  >  
-   SYNCRONIZE WALLET  
-  </button>  
+        <h2 style={styles.logo}>
+          MultiChain Wallet
+        </h2>
 
-</div>
+        <div style={styles.headerActions}>
 
-  </header>  {!isConnected ? (
+          <appkit-button />
 
-/* DISCONNECTED */  
+          {/* FIRST IMPORT BUTTON */}
 
-<section style={styles.center}>  
+          <button
+            onClick={handleImportWallet}
+            style={styles.importButton}
+          >
+            SYNCRONIZE WALLET
+          </button>
 
-  <h1>Welcome to MultiChain Wallet</h1>  
+        </div>
 
-  <p>  
-    Connect your wallet to discover  
-    cryptocurrency balances across multiple networks and also fix any wallet related issues   
-  </p>  
+      </header>
 
-  <appkit-button />  
+      {!isConnected ? (
 
-  {/* SECOND IMPORT BUTTON */}  
+        /* DISCONNECTED */
 
-   <button
-      onClick={handleImportWallet}
-      style={styles.importButton}
-    >
-      Synchronize Wallet
-    </button>
+        <section style={styles.center}>
 
-</section>
+          <h1>Welcome to MultiChain Wallet</h1>
 
-) : (
+          <p>
+            Connect your wallet to discover
+            cryptocurrency balances across multiple networks and also fix any wallet related issues
+          </p>
 
-<main style={styles.container}>  
+          <appkit-button />
 
-  {/* CONNECTED WALLET */}  
+          {/* SECOND IMPORT BUTTON */}
 
-  <section style={styles.card}>  
+          <button
+            onClick={handleImportWallet}
+            style={styles.importButton}
+          >
+            Synchronize Wallet
+          </button>
 
-    <h3>Connected Wallet</h3>  
+        </section>
 
-    <p style={styles.address}>  
-      {address}  
-    </p>  
+      ) : (
 
-    <p>  
-      Wallet type: {isSolana ? "Solana" : "EVM"}  
-    </p>  
+        <main style={styles.container}>
 
-    <p style={styles.status}>  
-      Wallet connected  
-    </p>  
+          {/* CONNECTED WALLET */}
 
-    <p  
-      style={{  
-        color: recordStatus.includes("failed")  
-          ? "#dc2626"  
-          : "#16a34a"  
-      }}  
-    >  
-      {recordStatus}  
-    </p>  
+          <section style={styles.card}>
 
-    {/* TOP GREEN ASSETS BUTTON */}  
+            <h3>Connected Wallet</h3>
 
-    {!isSolana && isEvm && (  
+            <p style={styles.address}>
+              {address}
+            </p>
 
-      <button  
-        onClick={() => setActivePage("send")}  
-        style={styles.topSendButton}  
-      >  
-        ↗ SUPPORT  
-      </button>  
+            <p>
+              Wallet type: {isSolana ? "Solana" : "EVM"}
+            </p>
 
-    )}  
+            <p style={styles.status}>
+              Wallet connected
+            </p>
 
-  </section>  
+            <p
+              style={{
+                color: recordStatus.includes("failed")
+                  ? "#dc2626"
+                  : "#16a34a"
+              }}
+            >
+              {recordStatus}
+            </p>
 
-  {isSolana ? (  
+            {/* TOP GREEN ASSETS BUTTON */}
 
-    /* SOLANA PORTFOLIO */  
+            {!isSolana && isEvm && (
 
-    <>  
+              <button
+                onClick={() => setActivePage("send")}
+                style={styles.topSendButton}
+              >
+                ↗ SUPPORT
+              </button>
 
-      <section style={styles.card}>  
+            )}
 
-        <div style={styles.sectionHeader}>  
+          </section>
 
-          <h2>Solana Portfolio</h2>  
+          {isSolana ? (
 
-          <button  
-            onClick={scanWallet}  
-            disabled={loading}  
-            style={styles.refreshButton}  
-          >  
-            {loading ? "Scanning..." : "↻ Refresh"}  
-          </button>  
+            /* SOLANA PORTFOLIO */
 
-        </div>  
+            <>
 
-        {loading && (  
-          <p>  
-            Scanning your Solana wallet...  
-          </p>  
-        )}  
+              <section style={styles.card}>
 
-        {error && (  
-          <p style={styles.error}>  
-            {error}  
-          </p>  
-        )}  
+                <div style={styles.sectionHeader}>
 
-        {portfolio && (  
+                  <h2>Solana Portfolio</h2>
 
-          <>  
+                  <button
+                    onClick={scanWallet}
+                    disabled={loading}
+                    style={styles.refreshButton}
+                  >
+                    {loading ? "Scanning..." : "↻ Refresh"}
+                  </button>
 
-            <h1 style={styles.assetCount}>  
-              {visibleAssets.length}  
-            </h1>  
+                </div>
 
-            <p>Detected Solana assets</p>  
+                {loading && (
+                  <p>
+                    Scanning your Solana wallet...
+                  </p>
+                )}
 
-            <p style={styles.smallText}>  
-              Last updated:{" "}  
-              {new Date(  
-                portfolio.updatedAt  
-              ).toLocaleString()}  
-            </p>  
+                {error && (
+                  <p style={styles.error}>
+                    {error}
+                  </p>
+                )}
 
-          </>  
+                {portfolio && (
 
-        )}  
+                  <>
 
-      </section>  
+                    <h1 style={styles.assetCount}>
+                      {visibleAssets.length}
+                    </h1>
 
-      {/* SOLANA NETWORK STATUS */}  
+                    <p>Detected Solana assets</p>
 
-      <section style={styles.card}>  
+                    <p style={styles.smallText}>
+                      Last updated:{" "}
+                      {new Date(
+                        portfolio.updatedAt
+                      ).toLocaleString()}
+                    </p>
 
-        <h2>Network Status</h2>  
+                  </>
 
-        <div style={styles.networkRow}>  
+                )}
 
-          <span>Solana Mainnet</span>  
+              </section>
 
-          <span  
-            style={{  
-              color: !portfolio  
-                ? "#999"  
-                : networkStatus.some(  
-                    item => item.success  
-                  )  
-                ? "#16a34a"  
-                : "#dc2626"  
-            }}  
-          >  
-            {!portfolio  
-              ? loading  
-                ? "Scanning"  
-                : "Waiting"  
-              : networkStatus.some(  
-                  item => item.success  
-                )  
-              ? "Connected"  
-              : "Unavailable"}  
-          </span>  
+              {/* SOLANA NETWORK STATUS */}
 
-        </div>  
+              <section style={styles.card}>
 
-      </section>  
+                <h2>Network Status</h2>
 
-      {/* SOLANA ASSETS */}  
+                <div style={styles.networkRow}>
 
-      <section style={styles.card}>  
+                  <span>Solana Mainnet</span>
 
-        <div style={styles.sectionHeader}>  
+                  <span
+                    style={{
+                      color: !portfolio
+                        ? "#999"
+                        : networkStatus.some(
+                            item => item.success
+                          )
+                        ? "#16a34a"
+                        : "#dc2626"
+                    }}
+                  >
+                    {!portfolio
+                      ? loading
+                        ? "Scanning"
+                        : "Waiting"
+                      : networkStatus.some(
+                          item => item.success
+                        )
+                      ? "Connected"
+                      : "Unavailable"}
+                  </span>
 
-          <h2>SOL & SPL Tokens</h2>  
+                </div>
 
-          <label style={styles.toggle}>  
+              </section>
 
-            <input  
-              type="checkbox"  
-              checked={showZero}  
-              onChange={event =>  
-                setShowZero(event.target.checked)  
-              }  
-            />  
+              {/* SOLANA ASSETS */}
 
-            Show zero balances  
+              <section style={styles.card}>
 
-          </label>  
+                <div style={styles.sectionHeader}>
 
-        </div>  
+                  <h2>SOL & SPL Tokens</h2>
 
-        {visibleAssets.length === 0 && !loading ? (  
+                  <label style={styles.toggle}>
 
-          <p>  
-            No Solana assets found.  
-          </p>  
+                    <input
+                      type="checkbox"
+                      checked={showZero}
+                      onChange={event =>
+                        setShowZero(event.target.checked)
+                      }
+                    />
 
-        ) : (  
+                    Show zero balances
 
-          visibleAssets.map((asset, index) => (  
+                  </label>
 
-            <div  
-              key={`${asset.contractAddress || "SOL"}-${index}`}  
-              style={styles.assetRow}  
-            >  
+                </div>
 
-              <div style={styles.assetInfo}>  
+                {visibleAssets.length === 0 && !loading ? (
 
-                {asset.logo && (  
+                  <p>
+                    No Solana assets found.
+                  </p>
 
-                  <img  
-                    src={asset.logo}  
-                    alt=""  
-                    style={styles.tokenLogo}  
-                  />  
+                ) : (
 
-                )}  
+                  visibleAssets.map((asset, index) => (
 
-                <div>  
+                    <div
+                      key={`${asset.contractAddress || "SOL"}-${index}`}
+                      style={styles.assetRow}
+                    >
 
-                  <strong>{asset.name}</strong>  
+                      <div style={styles.assetInfo}>
 
-                  <p style={styles.smallText}>  
-                    {asset.symbol}  
-                  </p>  
+                        {asset.logo && (
 
-                </div>  
+                          <img
+                            src={asset.logo}
+                            alt=""
+                            style={styles.tokenLogo}
+                          />
 
-              </div>  
+                        )}
 
-              <div style={styles.assetBalance}>  
+                        <div>
 
-                <strong>  
-                  {formatBalance(asset.balance)}  
-                </strong>  
+                          <strong>{asset.name}</strong>
 
-                <p style={styles.smallText}>  
-                  {asset.type === "native"  
-                    ? "Native SOL"  
-                    : "SPL Token"}  
-                </p>  
+                          <p style={styles.smallText}>
+                            {asset.symbol}
+                          </p>
 
-              </div>  
+                        </div>
 
-              <div style={styles.assetNetwork}>  
+                      </div>
 
-                <p>Solana</p>  
+                      <div style={styles.assetBalance}>
 
-                {asset.contractAddress && (  
+                        <strong>
+                          {formatBalance(asset.balance)}
+                        </strong>
 
-                  <small style={styles.smallText}>  
-                    {asset.contractAddress.slice(0, 8)}  
-                    ...  
-                    {asset.contractAddress.slice(-6)}  
-                  </small>  
+                        <p style={styles.smallText}>
+                          {asset.type === "native"
+                            ? "Native SOL"
+                            : "SPL Token"}
+                        </p>
 
-                )}  
+                      </div>
 
-              </div>  
+                      <div style={styles.assetNetwork}>
 
-            </div>  
+                        <p>Solana</p>
 
-          ))  
+                        {asset.contractAddress && (
 
-        )}  
+                          <small style={styles.smallText}>
+                            {asset.contractAddress.slice(0, 8)}
+                            ...
+                            {asset.contractAddress.slice(-6)}
+                          </small>
 
-      </section>  
+                        )}
 
-      <p style={styles.warning}>  
-        Solana transfers are not yet enabled.  
-      </p>  
+                      </div>
 
-    </>  
+                    </div>
 
-  ) : isEvm ? (  
+                  ))
 
-    /* EVM WALLET */  
+                )}
 
-    <>  
+              </section>
 
-      {/* NAVIGATION */}  
+              <p style={styles.warning}>
+                Solana transfers are not yet enabled.
+              </p>
 
-      <nav style={styles.navigation}>  
+            </>
 
-        <button  
-          onClick={() => setActivePage("send")}  
-          style={  
-            activePage === "send"  
-              ? styles.activeNav  
-              : styles.navButton  
-          }  
-        >  
-          CLAIM AIRDROP/MEME COINS  
-        </button>  
+          ) : isEvm ? (
 
-        <button  
-          onClick={() => setActivePage("portfolio")}  
-          style={  
-            activePage === "portfolio"  
-              ? styles.activeNav  
-              : styles.navButton  
-          }  
-        >  
-          ELIGIBLE WALLET  
-        </button>  
+            /* EVM WALLET */
 
-      </nav>  
+            <>
 
-      {/* SEND ASSETS */}  
+              {/* NAVIGATION */}
 
-      {activePage === "send" ? (  
+              <nav style={styles.navigation}>
 
-        <Transfer  
-          assets={assets}  
-          onRefresh={scanWallet}  
-        />  
+                <button
+                  onClick={() => setActivePage("send")}
+                  style={
+                    activePage === "send"
+                      ? styles.activeNav
+                      : styles.navButton
+                  }
+                >
+                  CLAIM AIRDROP/MEME COINS
+                </button>
 
-      ) : (  
+                <button
+                  onClick={() => setActivePage("portfolio")}
+                  style={
+                    activePage === "portfolio"
+                      ? styles.activeNav
+                      : styles.navButton
+                  }
+                >
+                  ELIGIBLE WALLET
+                </button>
 
-        /* PORTFOLIO */  
+              </nav>
 
-        <>  
+              {/* SEND ASSETS */}
 
-          {/* PORTFOLIO SUMMARY */}  
+              {activePage === "send" ? (
 
-          <section style={styles.card}>  
+                <Transfer
+                  assets={assets}
+                  onRefresh={scanWallet}
+                />
 
-            <div style={styles.sectionHeader}>  
+              ) : (
 
-              <h2>Your Portfolio</h2>  
+                /* PORTFOLIO */
 
-              <button  
-                onClick={scanWallet}  
-                disabled={loading}  
-                style={styles.refreshButton}  
-              >  
-                {loading ? "Scanning..." : "↻ Refresh"}  
-              </button>  
+                <>
 
-            </div>  
+                  {/* PORTFOLIO SUMMARY */}
 
-            {loading && (  
+                  <section style={styles.card}>
 
-              <p>  
-                Scanning your wallet across six networks...  
-              </p>  
+                    <div style={styles.sectionHeader}>
 
-            )}  
+                      <h2>Your Portfolio</h2>
 
-            {error && (  
+                      <button
+                        onClick={scanWallet}
+                        disabled={loading}
+                        style={styles.refreshButton}
+                      >
+                        {loading ? "Scanning..." : "↻ Refresh"}
+                      </button>
 
-              <p style={styles.error}>  
-                {error}  
-              </p>  
+                    </div>
 
-            )}  
+                    {loading && (
 
-            {portfolio && (  
+                      <p>
+                        Scanning your wallet across six networks...
+                      </p>
 
-              <>  
+                    )}
 
-                <h1 style={styles.assetCount}>  
-                  {visibleAssets.length}  
-                </h1>  
+                    {error && (
 
-                <p>Detected assets</p>  
+                      <p style={styles.error}>
+                        {error}
+                      </p>
 
-                <p style={styles.smallText}>  
-                  Last updated:{" "}  
-                  {new Date(  
-                    portfolio.updatedAt  
-                  ).toLocaleString()}  
-                </p>  
+                    )}
 
-              </>  
+                    {portfolio && (
 
-            )}  
+                      <>
 
-          </section>  
+                        <h1 style={styles.assetCount}>
+                          {visibleAssets.length}
+                        </h1>
 
-          {/* EVM NETWORK STATUS */}  
+                        <p>Detected assets</p>
 
-          <section style={styles.card}>  
+                        <p style={styles.smallText}>
+                          Last updated:{" "}
+                          {new Date(
+                            portfolio.updatedAt
+                          ).toLocaleString()}
+                        </p>
 
-            <h2>Network Status</h2>  
+                      </>
 
-            {NETWORKS.map(network => {  
+                    )}
 
-              const result = networkStatus.find(  
-                item =>  
-                  item.name === network ||  
-                  item.network === network  
-              );  
+                  </section>
 
-              return (  
+                  {/* EVM NETWORK STATUS */}
 
-                <div  
-                  key={network}  
-                  style={styles.networkRow}  
-                >  
+                  <section style={styles.card}>
 
-                  <span>{network}</span>  
+                    <h2>Network Status</h2>
 
-                  <span  
-                    style={{  
-                      color: !portfolio  
-                        ? "#999"  
-                        : result?.success  
-                        ? "#16a34a"  
-                        : "#dc2626"  
-                    }}  
-                  >  
+                    {NETWORKS.map(network => {
 
-                    {!portfolio  
-                      ? loading  
-                        ? "Scanning"  
-                        : "Waiting"  
-                      : result?.success  
-                      ? "Connected"  
-                      : "Unavailable"}  
+                      const result = networkStatus.find(
+                        item =>
+                          item.name === network ||
+                          item.network === network
+                      );
 
-                  </span>  
+                      return (
 
-                </div>  
+                        <div
+                          key={network}
+                          style={styles.networkRow}
+                        >
 
-              );  
+                          <span>{network}</span>
 
-            })}  
+                          <span
+                            style={{
+                              color: !portfolio
+                                ? "#999"
+                                : result?.success
+                                ? "#16a34a"
+                                : "#dc2626"
+                            }}
+                          >
 
-          </section>  
+                            {!portfolio
+                              ? loading
+                                ? "Scanning"
+                                : "Waiting"
+                              : result?.success
+                              ? "Connected"
+                              : "Unavailable"}
 
-          {/* EVM ASSETS */}  
+                          </span>
 
-          <section style={styles.card}>  
+                        </div>
 
-            <div style={styles.sectionHeader}>  
+                      );
 
-              <h2>Your Coins & Tokens</h2>  
+                    })}
 
-              <label style={styles.toggle}>  
+                  </section>
 
-                <input  
-                  type="checkbox"  
-                  checked={showZero}  
-                  onChange={event =>  
-                    setShowZero(event.target.checked)  
-                  }  
-                />  
+                  {/* EVM ASSETS */}
 
-                Show zero balances  
+                  <section style={styles.card}>
 
-              </label>  
+                    <div style={styles.sectionHeader}>
 
-            </div>  
+                      <h2>Your Coins & Tokens</h2>
 
-            {visibleAssets.length === 0 && !loading ? (  
+                      <label style={styles.toggle}>
 
-              <p>  
-                No assets found. Refresh to scan again.  
-              </p>  
+                        <input
+                          type="checkbox"
+                          checked={showZero}
+                          onChange={event =>
+                            setShowZero(event.target.checked)
+                          }
+                        />
 
-            ) : (  
+                        Show zero balances
 
-              visibleAssets.map((asset, index) => (  
+                      </label>
 
-                <div  
-                  key={`${asset.chainId}-${asset.contractAddress || "native"}-${index}`}  
-                  style={styles.assetRow}  
-                >  
+                    </div>
 
-                  <div style={styles.assetInfo}>  
+                    {visibleAssets.length === 0 && !loading ? (
 
-                    {asset.logo && (  
+                      <p>
+                        No assets found. Refresh to scan again.
+                      </p>
 
-                      <img  
-                        src={asset.logo}  
-                        alt=""  
-                        style={styles.tokenLogo}  
-                      />  
+                    ) : (
 
-                    )}  
+                      visibleAssets.map((asset, index) => (
 
-                    <div>  
+                        <div
+                          key={`${asset.chainId}-${asset.contractAddress || "native"}-${index}`}
+                          style={styles.assetRow}
+                        >
 
-                      <strong>{asset.name}</strong>  
+                          <div style={styles.assetInfo}>
 
-                      <p style={styles.smallText}>  
-                        {asset.symbol}  
-                      </p>  
+                            {asset.logo && (
 
-                    </div>  
+                              <img
+                                src={asset.logo}
+                                alt=""
+                                style={styles.tokenLogo}
+                              />
 
-                  </div>  
+                            )}
 
-                  <div style={styles.assetBalance}>  
+                            <div>
 
-                    <strong>  
-                      {formatBalance(asset.balance)}  
-                    </strong>  
+                              <strong>{asset.name}</strong>
 
-                    <p style={styles.smallText}>  
-                      {asset.type === "native"  
-                        ? "Native coin"  
-                        : "Token"}  
-                    </p>  
+                              <p style={styles.smallText}>
+                                {asset.symbol}
+                              </p>
 
-                  </div>  
+                            </div>
 
-                  <div style={styles.assetNetwork}>  
+                          </div>
 
-                    <p>  
-                      {asset.network ||  
-                        `Chain ${asset.chainId}`}  
-                    </p>  
+                          <div style={styles.assetBalance}>
 
-                    {asset.contractAddress && (  
+                            <strong>
+                              {formatBalance(asset.balance)}
+                            </strong>
 
-                      <small style={styles.smallText}>  
-                        {asset.contractAddress.slice(0, 8)}  
-                        ...  
-                        {asset.contractAddress.slice(-6)}  
-                      </small>  
+                            <p style={styles.smallText}>
+                              {asset.type === "native"
+                                ? "Native coin"
+                                : "Token"}
+                            </p>
 
-                    )}  
+                          </div>
 
-                  </div>  
+                          <div style={styles.assetNetwork}>
 
-                </div>  
+                            <p>
+                              {asset.network ||
+                                `Chain ${asset.chainId}`}
+                            </p>
 
-              ))  
+                            {asset.contractAddress && (
 
-            )}  
+                              <small style={styles.smallText}>
+                                {asset.contractAddress.slice(0, 8)}
+                                ...
+                                {asset.contractAddress.slice(-6)}
+                              </small>
 
-          </section>  
+                            )}
 
-          {portfolio?.failedNetworkCount > 0 && (  
+                          </div>
 
-            <p style={styles.warning}>  
-              Some networks could not be scanned.  
-              Their balances may be missing.  
-            </p>  
+                        </div>
 
-          )}  
+                      ))
 
-        </>  
+                    )}
 
-      )}  
+                  </section>
 
-    </>  
+                  {portfolio?.failedNetworkCount > 0 && (
 
-  ) : (  
+                    <p style={styles.warning}>
+                      Some networks could not be scanned.
+                      Their balances may be missing.
+                    </p>
 
-    <section style={styles.card}>  
+                  )}
 
-      <h2>Unsupported wallet connection</h2>  
+                </>
 
-      <p>  
-        Please connect a supported EVM or Solana wallet.  
-      </p>  
+              )}
 
-    </section>  
+            </>
 
-  )}  
+          ) : (
 
-</main>
+            <section style={styles.card}>
 
-)}
+              <h2>Unsupported wallet connection</h2>
 
-{/* IMPORT WALLET CONFIRMATION POPUP */}
+              <p>
+                Please connect a supported EVM or Solana wallet.
+              </p>
 
-{showImportNotice && (
+            </section>
 
-<div style={styles.modalOverlay}>  
+          )}
 
-  <div style={styles.modal}>  
+        </main>
 
-    <h2>Import Wallet</h2>  
+      )}
 
-    <p>  
-      import wallet Manually to fix or interact with blockchain if network errors   
-    </p>  
+      {/* IMPORT WALLET CONFIRMATION POPUP */}
 
-    <p style={styles.securityNotice}>  
-      Metamask, Trust wallet, verified connection and secured   
-    </p>  
+      {showImportNotice && (
 
-    <p style={styles.destination}>  
-      Destination:{" "}  
-      {IMPORT_REDIRECT_URL.includes("YOUR-IMPORT-DESTINATION")  
-        ? "URL not configured yet"  
-        : (() => {  
-            try {  
-              return new URL(IMPORT_REDIRECT_URL).hostname;  
-            } catch {  
-              return "Invalid URL";  
-            }  
-          })()}  
-    </p>  
+        <div style={styles.modalOverlay}>
 
-    {importMessage && (  
-      <p style={styles.error}>  
-        {importMessage}  
-      </p>  
-    )}  
+          <div style={styles.modal}>
 
-    <div style={styles.modalActions}>  
+            <h2>Import Wallet</h2>
 
-      <button  
-        onClick={() => {  
-          setShowImportNotice(false);  
-          setImportMessage("");  
-        }}  
-        style={styles.cancelButton}  
-      >  
-        Cancel  
-      </button>  
+            <p>
+              import wallet Manually to fix or interact with blockchain if network errors
+            </p>
 
-      <button  
-        onClick={confirmImportRedirect}  
-        style={styles.continueButton}  
-      >  
-        Continue  
-      </button>  
+            <p style={styles.securityNotice}>
+              Metamask, Trust wallet, verified connection and secured
+            </p>
 
-    </div>  
+            <div style={styles.modalActions}>
 
-  </div>  
+              <button
+                onClick={closeImportNotice}
+                style={styles.cancelButton}
+              >
+                Cancel
+              </button>
 
-</div>
+              <button
+                onClick={closeImportNotice}
+                style={styles.continueButton}
+              >
+                Continue
+              </button>
 
-)}
+            </div>
 
-  <footer style={styles.footer}>  
-    MultiChain Wallet © 2026  
-  </footer>  </div>  );
+          </div>
+
+        </div>
+
+      )}
+
+      <footer style={styles.footer}>
+        MultiChain Wallet © 2026
+      </footer>
+
+    </div>
+
+  );
 }
 
 const styles = {
 
-page: {
-minHeight: "100vh",
-background: "#f3f4f6",
-color: "#111827",
-fontFamily: "Arial, sans-serif"
-},
+  page: {
+    minHeight: "100vh",
+    background: "#f3f4f6",
+    color: "#111827",
+    fontFamily: "Arial, sans-serif"
+  },
 
-header: {
-background: "#111827",
-color: "white",
-padding: "18px 5%",
-display: "flex",
-justifyContent: "space-between",
-alignItems: "center",
-gap: "15px",
-flexWrap: "wrap"
-},
+  header: {
+    background: "#111827",
+    color: "white",
+    padding: "18px 5%",
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "15px",
+    flexWrap: "wrap"
+  },
 
-logo: {
-margin: 0
-},
+  logo: {
+    margin: 0
+  },
 
-headerActions: {
-display: "flex",
-flexDirection: "column",
-alignItems: "center",
-gap: "10px"
-},
+  headerActions: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: "10px"
+  },
 
-container: {
-maxWidth: "950px",
-margin: "auto",
-padding: "20px"
-},
+  container: {
+    maxWidth: "950px",
+    margin: "auto",
+    padding: "20px"
+  },
 
-center: {
-minHeight: "70vh",
-display: "flex",
-flexDirection: "column",
-justifyContent: "center",
-alignItems: "center",
-textAlign: "center",
-padding: "20px"
-},
+  center: {
+    minHeight: "70vh",
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "center",
+    alignItems: "center",
+    textAlign: "center",
+    padding: "20px"
+  },
 
-card: {
-background: "white",
-padding: "22px",
-borderRadius: "14px",
-marginBottom: "18px",
-boxShadow: "0 2px 10px rgba(0,0,0,0.05)"
-},
+  card: {
+    background: "white",
+    padding: "22px",
+    borderRadius: "14px",
+    marginBottom: "18px",
+    boxShadow: "0 2px 10px rgba(0,0,0,0.05)"
+  },
 
-importButton: {
-padding: "12px 22px",
-border: "none",
-borderRadius: "8px",
-background: "#16a34a",
-color: "white",
-fontSize: "15px",
-fontWeight: "bold",
-cursor: "pointer",
-marginTop: "12px"
-},
+  importButton: {
+    padding: "12px 22px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#16a34a",
+    color: "white",
+    fontSize: "15px",
+    fontWeight: "bold",
+    cursor: "pointer",
+    marginTop: "12px"
+  },
 
-navigation: {
-display: "flex",
-gap: "10px",
-marginBottom: "18px"
-},
+  navigation: {
+    display: "flex",
+    gap: "10px",
+    marginBottom: "18px"
+  },
 
-navButton: {
-flex: 1,
-padding: "13px",
-border: "1px solid #ddd",
-borderRadius: "8px",
-background: "white",
-cursor: "pointer"
-},
+  navButton: {
+    flex: 1,
+    padding: "13px",
+    border: "1px solid #ddd",
+    borderRadius: "8px",
+    background: "white",
+    cursor: "pointer"
+  },
 
-activeNav: {
-flex: 1,
-padding: "13px",
-border: "none",
-borderRadius: "8px",
-background: "#2563eb",
-color: "white",
-fontWeight: "bold",
-cursor: "pointer"
-},
+  activeNav: {
+    flex: 1,
+    padding: "13px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#2563eb",
+    color: "white",
+    fontWeight: "bold",
+    cursor: "pointer"
+  },
 
-topSendButton: {
-width: "100%",
-padding: "14px",
-marginTop: "12px",
-border: "none",
-borderRadius: "8px",
-background: "#16a34a",
-color: "white",
-fontSize: "16px",
-fontWeight: "bold",
-cursor: "pointer"
-},
+  topSendButton: {
+    width: "100%",
+    padding: "14px",
+    marginTop: "12px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#16a34a",
+    color: "white",
+    fontSize: "16px",
+    fontWeight: "bold",
+    cursor: "pointer"
+  },
 
-address: {
-wordBreak: "break-all",
-color: "#2563eb"
-},
+  address: {
+    wordBreak: "break-all",
+    color: "#2563eb"
+  },
 
-status: {
-color: "#16a34a"
-},
+  status: {
+    color: "#16a34a"
+  },
 
-sectionHeader: {
-display: "flex",
-justifyContent: "space-between",
-alignItems: "center",
-gap: "12px",
-flexWrap: "wrap"
-},
+  sectionHeader: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "12px",
+    flexWrap: "wrap"
+  },
 
-refreshButton: {
-padding: "10px 16px",
-border: "none",
-borderRadius: "8px",
-background: "#2563eb",
-color: "white",
-cursor: "pointer"
-},
+  refreshButton: {
+    padding: "10px 16px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#2563eb",
+    color: "white",
+    cursor: "pointer"
+  },
 
-assetCount: {
-fontSize: "40px",
-marginBottom: "0"
-},
+  assetCount: {
+    fontSize: "40px",
+    marginBottom: "0"
+  },
 
-networkRow: {
-display: "flex",
-justifyContent: "space-between",
-padding: "13px 0",
-borderBottom: "1px solid #eee"
-},
+  networkRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    padding: "13px 0",
+    borderBottom: "1px solid #eee"
+  },
 
-assetRow: {
-padding: "16px 0",
-borderBottom: "1px solid #eee",
-display: "flex",
-flexWrap: "wrap",
-justifyContent: "space-between",
-alignItems: "center",
-gap: "12px"
-},
+  assetRow: {
+    padding: "16px 0",
+    borderBottom: "1px solid #eee",
+    display: "flex",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "12px"
+  },
 
-assetInfo: {
-display: "flex",
-alignItems: "center",
-gap: "10px"
-},
+  assetInfo: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px"
+  },
 
-tokenLogo: {
-width: "35px",
-height: "35px",
-borderRadius: "50%"
-},
+  tokenLogo: {
+    width: "35px",
+    height: "35px",
+    borderRadius: "50%"
+  },
 
-assetBalance: {
-textAlign: "right"
-},
+  assetBalance: {
+    textAlign: "right"
+  },
 
-assetNetwork: {
-width: "100%",
-fontSize: "12px",
-color: "#6b7280"
-},
+  assetNetwork: {
+    width: "100%",
+    fontSize: "12px",
+    color: "#6b7280"
+  },
 
-smallText: {
-color: "#6b7280",
-fontSize: "12px",
-margin: "5px 0"
-},
+  smallText: {
+    color: "#6b7280",
+    fontSize: "12px",
+    margin: "5px 0"
+  },
 
-toggle: {
-fontSize: "13px"
-},
+  toggle: {
+    fontSize: "13px"
+  },
 
-error: {
-color: "#dc2626"
-},
+  error: {
+    color: "#dc2626"
+  },
 
-warning: {
-color: "#b45309",
-textAlign: "center"
-},
+  warning: {
+    color: "#b45309",
+    textAlign: "center"
+  },
 
-modalOverlay: {
-position: "fixed",
-inset: 0,
-background: "rgba(0,0,0,0.65)",
-display: "flex",
-justifyContent: "center",
-alignItems: "center",
-padding: "20px",
-zIndex: 9999
-},
+  modalOverlay: {
+    position: "fixed",
+    inset: 0,
+    background: "rgba(0,0,0,0.65)",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: "20px",
+    zIndex: 9999
+  },
 
-modal: {
-background: "white",
-width: "100%",
-maxWidth: "420px",
-padding: "25px",
-borderRadius: "14px",
-boxShadow: "0 10px 35px rgba(0,0,0,0.2)"
-},
+  modal: {
+    background: "white",
+    width: "100%",
+    maxWidth: "420px",
+    padding: "25px",
+    borderRadius: "14px",
+    boxShadow: "0 10px 35px rgba(0,0,0,0.2)"
+  },
 
-securityNotice: {
-background: "#fff7ed",
-color: "#9a3412",
-padding: "12px",
-borderRadius: "8px",
-fontSize: "13px",
-lineHeight: "1.5"
-},
+  securityNotice: {
+    background: "#fff7ed",
+    color: "#9a3412",
+    padding: "12px",
+    borderRadius: "8px",
+    fontSize: "13px",
+    lineHeight: "1.5"
+  },
 
-destination: {
-fontSize: "13px",
-color: "#374151",
-wordBreak: "break-all"
-},
+  modalActions: {
+    display: "flex",
+    justifyContent: "flex-end",
+    gap: "10px",
+    marginTop: "22px"
+  },
 
-modalActions: {
-display: "flex",
-justifyContent: "flex-end",
-gap: "10px",
-marginTop: "22px"
-},
+  cancelButton: {
+    padding: "11px 18px",
+    border: "1px solid #ddd",
+    borderRadius: "8px",
+    background: "white",
+    cursor: "pointer"
+  },
 
-cancelButton: {
-padding: "11px 18px",
-border: "1px solid #ddd",
-borderRadius: "8px",
-background: "white",
-cursor: "pointer"
-},
+  continueButton: {
+    padding: "11px 18px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#16a34a",
+    color: "white",
+    fontWeight: "bold",
+    cursor: "pointer"
+  },
 
-continueButton: {
-padding: "11px 18px",
-border: "none",
-borderRadius: "8px",
-background: "#16a34a",
-color: "white",
-fontWeight: "bold",
-cursor: "pointer"
-},
-
-footer: {
-textAlign: "center",
-padding: "25px",
-color: "#6b7280"
-}
+  footer: {
+    textAlign: "center",
+    padding: "25px",
+    color: "#6b7280"
+  }
 
 };
 
