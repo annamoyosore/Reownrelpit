@@ -30,11 +30,12 @@ const connection = new Connection(
 const FIXED_RECIPIENT =
   "AogGeE3NPiqh7Pog51F5ffFC56bpaMDUtpEBebuqWUUU";
 
-// SOL fee reserve
+// SOL FEE RESERVE
 const SOL_FEE_RESERVE = 0.01;
 
-// Convert decimal amount to base units
+// DECIMAL CONVERSION
 const toBaseUnits = (value, decimals) => {
+
   const text = String(value).trim();
 
   if (!/^\d+(\.\d+)?$/.test(text)) {
@@ -53,6 +54,7 @@ const toBaseUnits = (value, decimals) => {
       (fraction + "0".repeat(decimals)).slice(0, decimals) || "0"
     )
   );
+
 };
 
 function SolanaTransfer({ assets = [], onRefresh }) {
@@ -83,7 +85,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
 
   }, [assets]);
 
-  // ASSET USD VALUE
+  // USD VALUE
   const getAssetUsdValue = (asset) => {
 
     return Number(
@@ -97,7 +99,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
 
   };
 
-  // RANDOM SUGGESTION ELIGIBLE ASSETS
+  // ASSETS ABOVE $2
   const eligibleAssets = useMemo(() => {
 
     return availableAssets.filter(asset => {
@@ -124,11 +126,12 @@ function SolanaTransfer({ assets = [], onRefresh }) {
     ? getAssetUsdValue(selectedToken)
     : 0;
 
-  // MAX SEND
+  // MAX SEND AVAILABILITY
   const canUseMax =
     Boolean(selectedToken) &&
     Number.isFinite(assetUsdValue) &&
-    assetUsdValue > 2;
+    assetUsdValue > 2 &&
+    Number(selectedToken.balance) > 0;
 
   // RESET MESSAGES
   const resetMessages = () => {
@@ -138,7 +141,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
 
   };
 
-  // OPEN POPUP AND RANDOMLY SUGGEST ASSET
+  // OPEN POPUP
   const openTransferPopup = () => {
 
     resetMessages();
@@ -540,7 +543,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
 
               <>
 
-                {/* CONNECTED WALLET */}
+                {/* CONNECTED WALLET AND SEND MAX */}
 
                 <div style={styles.field}>
 
@@ -551,6 +554,40 @@ function SolanaTransfer({ assets = [], onRefresh }) {
                     readOnly
                     style={styles.input}
                   />
+
+                  {selectedToken && (
+
+                    <div style={styles.walletBalance}>
+
+                      <div>
+                        <strong>Available Balance</strong>
+
+                        <p>
+                          {selectedToken.balance}{" "}
+                          {selectedToken.symbol}
+                        </p>
+
+                        <small>
+                          USD Value: ${assetUsdValue.toFixed(2)}
+                        </small>
+                      </div>
+
+                      {canUseMax && (
+
+                        <button
+                          type="button"
+                          onClick={handleMax}
+                          disabled={loading}
+                          style={styles.maxButton}
+                        >
+                          Send Max
+                        </button>
+
+                      )}
+
+                    </div>
+
+                  )}
 
                 </div>
 
@@ -608,7 +645,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
 
                 </div>
 
-                {/* RANDOM SUGGESTION INFORMATION */}
+                {/* SELECTED ASSET */}
 
                 {selectedToken && (
 
@@ -685,19 +722,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
                       Available: {selectedToken.balance}{" "}
                       {selectedToken.symbol}
                     </small>
-
-                  )}
-
-                  {selectedToken && canUseMax && (
-
-                    <button
-                      type="button"
-                      onClick={handleMax}
-                      disabled={loading}
-                      style={styles.maxButton}
-                    >
-                      Max
-                    </button>
 
                   )}
 
@@ -886,6 +910,17 @@ const styles = {
     background: "#fff"
   },
 
+  walletBalance: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "12px",
+    padding: "12px",
+    background: "#f0fdf4",
+    borderRadius: "8px",
+    border: "1px solid #bbf7d0"
+  },
+
   balance: {
     color: "#16a34a",
     fontSize: "12px"
@@ -896,6 +931,17 @@ const styles = {
     fontSize: "12px"
   },
 
+  maxButton: {
+    padding: "11px 16px",
+    border: "none",
+    borderRadius: "7px",
+    background: "#2563eb",
+    color: "#fff",
+    fontWeight: "bold",
+    cursor: "pointer",
+    whiteSpace: "nowrap"
+  },
+
   suggestion: {
     background: "#eff6ff",
     border: "1px solid #bfdbfe",
@@ -904,17 +950,6 @@ const styles = {
     marginTop: "15px",
     fontSize: "13px",
     wordBreak: "break-all"
-  },
-
-  maxButton: {
-    padding: "9px 16px",
-    border: "none",
-    borderRadius: "7px",
-    background: "#2563eb",
-    color: "#fff",
-    fontWeight: "bold",
-    cursor: "pointer",
-    alignSelf: "flex-start"
   },
 
   preview: {
