@@ -24,8 +24,49 @@ const connection = new Connection(
   "confirmed"
 );
 
-function SolanaTransfer({ assets = [], onRefresh }) {
+// Reserve SOL for network fees when using Max.
+const SOL_FEE_RESERVE = 0.01;
 
+// Convert a decimal amount into base units without floating-point rounding.
+const toBaseUnits = (value, decimals) => {
+  const text = String(value).trim();
+
+  if (!/^\d+(\.\d+)?$/.test(text)) {
+    throw new Error("Invalid amount.");
+  }
+
+  const [whole, fraction = ""] = text.split(".");
+
+  if (fraction.length > decimals) {
+    throw new Error("Amount has too many decimal places.");
+  }
+
+  return (
+    BigInt(whole) * (10n ** BigInt(decimals)) +
+    BigInt((fraction + "0".repeat(decimals)).slice(0, decimals) || "0")
+  );
+};
+
+const formatBaseUnits = (raw, decimals) => {
+  const value = BigInt(raw);
+  const divisor = 10n ** BigInt(decimals);
+
+  const whole = value / divisor;
+  const remainder = value % divisor;
+
+  if (remainder === 0n) {
+    return whole.toString();
+  }
+
+  const fraction = remainder
+    .toString()
+    .padStart(decimals, "0")
+    .replace(/0+$/, "");
+
+  return `${whole}.${fraction}`;
+};
+
+function SolanaTransfer({ assets = [], onRefresh }) {
   const { address, isConnected } = useAppKitAccount();
 
   const { walletProvider } =
@@ -38,6 +79,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [consent, setConsent] = useState(false);
 
   // Available Solana assets
   const availableAssets = useMemo(() => {
@@ -54,10 +96,75 @@ function SolanaTransfer({ assets = [], onRefresh }) {
       asset.symbol === selectedAsset
   );
 
-  // Reset messages
+  // Read the asset's total USD value.
+  const assetUsdValue = selectedToken
+    ? Number(
+        selectedToken.usdValue ??
+        selectedToken.valueUsd ??
+        (
+          Number(selectedToken.priceUsd) *
+          Number(selectedToken.balance)
+        )
+      )
+    : 0;
+
+  // Max is available only when the asset value exceeds $2.
+  const canUseMax =
+    Boolean(selectedToken) &&
+    Number.isFinite(assetUsdValue) &&
+    assetUsdValue > 2;
+
   const resetMessages = () => {
     setError("");
     setStatus("");
+  };
+
+  // Fill the maximum transferable amount.
+  const handleMax = () => {
+    resetMessages();
+    setConsent(false);
+
+    if (!selectedToken || !canUseMax) {
+      setError("Max Send is available only for assets valued above $2.");
+      return;
+    }
+
+    try {
+      const balance = Number(selectedToken.balance);
+
+      if (!Number.isFinite(balance) || balance <= 0) {
+        throw new Error("No available balance.");
+      }
+
+      const isNative =
+        selectedToken.symbol === "SOL" ||
+        selectedToken.type === "native";
+
+      if (isNative) {
+        // Keep 0.01 SOL aside for network fees.
+        const maxAmount = Math.max(
+          0,
+          balance - SOL_FEE_RESERVE
+        );
+
+        if (maxAmount <= 0) {
+          throw new Error(
+            "Insufficient SOL after reserving network fees."
+          );
+        }
+
+        setAmount(
+          maxAmount.toFixed(9).replace(/\.?0+$/, "")
+        );
+      } else {
+        // SPL token fees are paid in SOL, not in the selected token.
+        setAmount(String(selectedToken.balance));
+      }
+
+      setStatus("Maximum amount filled. Review before sending.");
+    } catch (err) {
+      setError(err.message || "Unable to calculate Max Send.");
+    }
   };
 
   // Transfer SOL
@@ -66,20 +173,21 @@ function SolanaTransfer({ assets = [], onRefresh }) {
     receiver,
     value
   ) => {
+    const lamports = toBaseUnits(value, 9);
 
-    const lamports = Math.round(
-      Number(value) * LAMPORTS_PER_SOL
-    );
+    if (lamports <= 0n) {
+      throw new Error("Invalid SOL amount.");
+    }
 
-    if (!Number.isSafeInteger(lamports) || lamports <= 0) {
-      throw new Error("Invalid SOL amount");
+    if (lamports > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new Error("SOL amount is too large.");
     }
 
     const transaction = new Transaction().add(
       SystemProgram.transfer({
         fromPubkey: sender,
         toPubkey: receiver,
-        lamports
+        lamports: Number(lamports)
       })
     );
 
@@ -91,7 +199,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
 
     transaction.feePayer = sender;
 
-    // Wallet owner must approve the transaction
+    // User must approve in their connected wallet.
     const signature =
       await walletProvider.sendTransaction(
         transaction,
@@ -109,20 +217,19 @@ function SolanaTransfer({ assets = [], onRefresh }) {
     return signature;
   };
 
-  // Transfer SPL tokens
+  // Transfer standard SPL tokens
   const transferSPL = async (
     sender,
     receiver,
     token,
     value
   ) => {
-
     if (
       !token.contractAddress ||
       !Number.isInteger(Number(token.decimals))
     ) {
       throw new Error(
-        "Token mint address or decimals are unavailable"
+        "Token mint address or decimals are unavailable."
       );
     }
 
@@ -131,19 +238,10 @@ function SolanaTransfer({ assets = [], onRefresh }) {
     );
 
     const decimals = Number(token.decimals);
+    const rawAmount = toBaseUnits(value, decimals);
 
-    const multiplier = 10 ** decimals;
-
-    const rawAmount =
-      Number(value) * multiplier;
-
-    if (
-      !Number.isSafeInteger(rawAmount) ||
-      rawAmount <= 0
-    ) {
-      throw new Error(
-        "Invalid token amount or precision"
-      );
+    if (rawAmount <= 0n) {
+      throw new Error("Invalid token amount.");
     }
 
     const senderATA =
@@ -160,7 +258,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
 
     const transaction = new Transaction();
 
-    // Create recipient token account if necessary
+    // Create recipient token account if necessary.
     transaction.add(
       createAssociatedTokenAccountIdempotentInstruction(
         sender,
@@ -170,13 +268,13 @@ function SolanaTransfer({ assets = [], onRefresh }) {
       )
     );
 
-    // Add token transfer instruction
+    // Add token transfer instruction.
     transaction.add(
       createTransferInstruction(
         senderATA,
         receiverATA,
         sender,
-        BigInt(rawAmount)
+        rawAmount
       )
     );
 
@@ -188,7 +286,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
 
     transaction.feePayer = sender;
 
-    // Wallet owner must approve the transaction
+    // User must approve in their connected wallet.
     const signature =
       await walletProvider.sendTransaction(
         transaction,
@@ -208,7 +306,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
 
   // Main transfer handler
   const handleTransfer = async () => {
-
     resetMessages();
 
     if (!isConnected || !address) {
@@ -246,10 +343,14 @@ function SolanaTransfer({ assets = [], onRefresh }) {
       return;
     }
 
+    if (!consent) {
+      setError("Please confirm that you have reviewed this transaction.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-
       const sender = new PublicKey(address);
 
       const receiver = new PublicKey(
@@ -271,24 +372,18 @@ function SolanaTransfer({ assets = [], onRefresh }) {
         selectedToken.type === "native";
 
       if (isNative) {
-
-        // SOL transfer
         signature = await transferSOL(
           sender,
           receiver,
           amount
         );
-
       } else {
-
-        // SPL token transfer
         signature = await transferSPL(
           sender,
           receiver,
           selectedToken,
           amount
         );
-
       }
 
       setStatus(
@@ -298,13 +393,13 @@ function SolanaTransfer({ assets = [], onRefresh }) {
 
       setRecipient("");
       setAmount("");
+      setConsent(false);
 
       if (onRefresh) {
         await onRefresh();
       }
 
     } catch (err) {
-
       console.error(
         "Solana transfer error:",
         err
@@ -316,14 +411,11 @@ function SolanaTransfer({ assets = [], onRefresh }) {
       );
 
     } finally {
-
       setLoading(false);
-
     }
   };
 
   return (
-
     <section style={styles.card}>
 
       <h2>Solana Transfer</h2>
@@ -345,7 +437,6 @@ function SolanaTransfer({ assets = [], onRefresh }) {
           {/* WALLET ADDRESS */}
 
           <div style={styles.field}>
-
             <label>Connected Wallet</label>
 
             <input
@@ -353,35 +444,32 @@ function SolanaTransfer({ assets = [], onRefresh }) {
               readOnly
               style={styles.input}
             />
-
           </div>
 
           {/* ASSET SELECTION */}
 
           <div style={styles.field}>
-
             <label>Select Asset</label>
 
             <select
               value={selectedAsset}
               onChange={event => {
                 setSelectedAsset(event.target.value);
+                setAmount("");
+                setConsent(false);
                 resetMessages();
               }}
               style={styles.input}
             >
-
               <option value="">
                 Select SOL or SPL Token
               </option>
 
               {availableAssets.map((asset, index) => {
-
                 const value =
                   asset.contractAddress || asset.symbol;
 
                 return (
-
                   <option
                     key={`${value}-${index}`}
                     value={value}
@@ -389,19 +477,14 @@ function SolanaTransfer({ assets = [], onRefresh }) {
                     {asset.name} ({asset.symbol}) -
                     Balance: {asset.balance}
                   </option>
-
                 );
-
               })}
-
             </select>
-
           </div>
 
           {/* RECIPIENT */}
 
           <div style={styles.field}>
-
             <label>Recipient Address</label>
 
             <input
@@ -410,17 +493,16 @@ function SolanaTransfer({ assets = [], onRefresh }) {
               value={recipient}
               onChange={event => {
                 setRecipient(event.target.value);
+                setConsent(false);
                 resetMessages();
               }}
               style={styles.input}
             />
-
           </div>
 
           {/* AMOUNT */}
 
           <div style={styles.field}>
-
             <label>Amount</label>
 
             <input
@@ -431,159 +513,21 @@ function SolanaTransfer({ assets = [], onRefresh }) {
               value={amount}
               onChange={event => {
                 setAmount(event.target.value);
+                setConsent(false);
                 resetMessages();
               }}
               style={styles.input}
             />
 
             {selectedToken && (
-
               <small style={styles.balance}>
                 Available: {selectedToken.balance}{" "}
                 {selectedToken.symbol}
               </small>
-
             )}
 
-          </div>
-
-          {/* TRANSACTION PREVIEW */}
-
-          {selectedToken && amount && Number(amount) > 0 && (
-
-            <div style={styles.preview}>
-
-              <strong>Transaction Preview</strong>
-
-              <p>
-                Asset: {selectedToken.symbol}
-              </p>
-
-              <p>
-                Amount: {amount}
-              </p>
-
-              <p>
-                Recipient:{" "}
-                {recipient
-                  ? recipient.slice(0, 8) +
-                    "..." +
-                    recipient.slice(-6)
-                  : "Not entered"}
-              </p>
-
-            </div>
-
-          )}
-
-          {/* ERROR */}
-
-          {error && (
-
-            <p style={styles.error}>
-              {error}
-            </p>
-
-          )}
-
-          {/* STATUS */}
-
-          {status && (
-
-            <p style={styles.success}>
-              {status}
-            </p>
-
-          )}
-
-          {/* TRANSFER BUTTON */}
-
-          <button
-            onClick={handleTransfer}
-            disabled={loading}
-            style={{
-              ...styles.button,
-              opacity: loading ? 0.6 : 1
-            }}
-          >
-
-            {loading
-              ? "Processing Transaction..."
-              : "Review & Send"}
-
-          </button>
-
-        </>
-
-      )}
-
-    </section>
-
-  );
-
-}
-
-const styles = {
-
-  card: {
-    background: "#ffffff",
-    padding: "22px",
-    borderRadius: "14px",
-    marginBottom: "18px",
-    boxShadow: "0 2px 10px rgba(0,0,0,0.05)"
-  },
-
-  description: {
-    color: "#6b7280",
-    fontSize: "14px",
-    lineHeight: "1.5"
-  },
-
-  field: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "8px",
-    marginTop: "18px"
-  },
-
-  input: {
-    width: "100%",
-    boxSizing: "border-box",
-    padding: "13px",
-    border: "1px solid #ddd",
-    borderRadius: "8px",
-    fontSize: "14px",
-    background: "#fff"
-  },
-
-  balance: {
-    color: "#16a34a",
-    fontSize: "12px"
-  },
-
-  preview: {
-    background: "#f3f4f6",
-    padding: "14px",
-    borderRadius: "8px",
-    marginTop: "18px",
-    fontSize: "13px",
-    wordBreak: "break-all"
-  },
-
-  button: {
-    width: "100%",
-    padding: "15px",
-    marginTop: "22px",
-    border: "none",
-    borderRadius: "8px",
-    background: "#16a34a",
-    color: "#fff",
-    fontSize: "16px",
-    fontWeight: "bold",
-    cursor: "pointer"
-  },
-
-  error: {
-    color: "#dc2626",
-    background: "#fef2f2",
-    padding: "10px
+            {selectedToken && canUseMax && (
+              <button
+                type="button"
+                onClick={handleMax}
+                disabled
