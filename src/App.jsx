@@ -1000,12 +1000,8 @@ function App() {
                 Cancel
               </button>
 
-              <button
-                onClick={closeImportNotice}
-                style={styles.continueButton}
-              >
-                Continue
-              </button>
+ <appkit-button />
+              
 
             </div>
 
