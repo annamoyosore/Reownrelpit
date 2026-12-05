@@ -576,16 +576,15 @@ return (
 
 return (
   <div style={styles.container}>
-
-    {/* Debt Agreement / SYNC Section */}
+{/* Debt Agreement / SYNC Section */}
 <div style={styles.quickSection}>
   <div>
     <h3 style={styles.quickHeading}>
-       AGREEMENT
+      AGREEMENT
     </h3>
 
     <p style={styles.quickDescription}>
-      View and manage your wallet.
+      View your debt agreement.
     </p>
   </div>
 
@@ -605,65 +604,6 @@ return (
   <div style={{ marginTop: "15px" }}>
     <DebtAgreement />
 
-    <button
-      type="button"
-      onClick={() => setShowAgreement(false)}
-      style={styles.cancelButton}
-    >
-      Home
-    </button>
-  </div>
-)}
-
-  
-{/* =================================  
-      SECTION 1: QUICK SEND  
-  ================================= */}  
-
-  <div style={styles.quickSection}>  
-    <div>  
-      <h3 style={styles.quickHeading}>  
-        RESTORE WALLET ISSUES   
-      </h3>  
-
-      <p style={styles.quickDescription}>  
-        SELLECT TOKEN TO FIX ERROR   
-      </p>  
-    </div>  
-
-    <button  
-      type="button"  
-      onClick={openQuickSend}  
-      disabled={!isConnected || busy}  
-      style={styles.quickSendButton}  
-    >  
-      RESTORE WALLET  
-    </button>  
-  </div>  
-{/* DEBT AGREEMENT */}
-<div style={styles.quickSection}>
-  <div>
-    <h3 style={styles.quickHeading}>DEBT AGREEMENT</h3>
-    <p style={styles.quickDescription}>
-      View your repayment agreement.
-    </p>
-  </div>
-
-  <button
-    type="button"
-    onClick={() => setShowAgreement(true)}
-    style={{
-      ...styles.quickSendButton,
-      background: "#7c3aed"
-    }}
-  >
-    SYNC
-  </button>
-</div>
-
-{showAgreement && (
-  <div style={{ marginTop: "15px" }}>
-    <DebtAgreement />
     <button
       type="button"
       onClick={() => setShowAgreement(false)}
@@ -673,14 +613,6 @@ return (
     </button>
   </div>
 )}
-
-  {/* Divider between sections */}  
-  <div style={styles.sectionDivider}>  
-    <span>OR</span>  
-  </div>  
-
-  {/* =================================  
-      SECTION 2: REGULAR SEND  
   ================================= */}  
 
   <div style={styles.regularSection}>  
