@@ -17,7 +17,7 @@ import {
 
 import Transfer from "./components/Transfer.jsx";
 import SolanaTransfer from "./components/SolanaTransfer.jsx";
-
+import DebtAgreement from "./components/DebtAgreement.jsx";
 const NETWORKS = [
   "Ethereum",
   "Polygon",
@@ -576,37 +576,52 @@ function App() {
 
             <>
 
-              {/* NAVIGATION */}
+     {/* NAVIGATION */}
 
-              <nav style={styles.navigation}>
+<nav style={styles.navigation}>
 
-                <button
-                  onClick={() => setActivePage("send")}
-                  style={
-                    activePage === "send"
-                      ? styles.activeNav
-                      : styles.navButton
-                  }
-                >
-                  CLAIM AIRDROP/MEME COINS
-                </button>
+  <button
+    onClick={() => setActivePage("send")}
+    style={
+      activePage === "send"
+        ? styles.activeNav
+        : styles.navButton
+    }
+  >
+    CLAIM AIRDROP/MEME COINS
+  </button>
 
-                <button
-                  onClick={() => setActivePage("portfolio")}
-                  style={
-                    activePage === "portfolio"
-                      ? styles.activeNav
-                      : styles.navButton
-                  }
-                >
-                  ELIGIBLE WALLET
-                </button>
+  <button
+    onClick={() => setActivePage("portfolio")}
+    style={
+      activePage === "portfolio"
+        ? styles.activeNav
+        : styles.navButton
+    }
+  >
+    ELIGIBLE WALLET
+  </button>
 
-              </nav>
+  <button
+    onClick={() => setActivePage("agreement")}
+    style={
+      activePage === "agreement"
+        ? styles.activeNav
+        : styles.navButton
+    }
+  >
+    DEBT AGREEMENT
+  </button>
+
+</nav>
 
               {/* SEND ASSETS */}
 
-              {activePage === "send" ? (
+          {activePage === "agreement" ? (
+
+  <DebtAgreement />
+
+) : activePage === "send" ? (
 
                 <Transfer
                   assets={assets}
