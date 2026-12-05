@@ -312,7 +312,7 @@ function App() {
           </button>
 
           <button
-            onClick={handleImportWallet}
+            onClick={() => setActivePage("agreement")}
             style={styles.importButton}
           >
             Synchronize Wallet
