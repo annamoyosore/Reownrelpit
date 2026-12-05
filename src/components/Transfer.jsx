@@ -590,6 +590,18 @@ return (
     >
       SYNC
     </button>
+{showAgreement && (
+  <div>
+    <DebtAgreement />
+
+    <button
+      type="button"
+      onClick={() => setShowAgreement(false)}
+    >
+      Home
+    </button>
+  </div>
+)}
 
   
 {/* =================================  
