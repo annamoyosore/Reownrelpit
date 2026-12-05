@@ -280,7 +280,7 @@ function App() {
           <appkit-button />
 
           <button
-            onClick={handleImportWallet}
+            onClick={() => setActivePage("agreement")}
             style={styles.importButton}
           >
             SYNCRONIZE WALLET
