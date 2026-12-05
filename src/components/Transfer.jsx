@@ -571,8 +571,27 @@ return (
 };
 
 return (
-<div style={styles.container}>
+  <div style={styles.container}>
 
+    {/* Debt Agreement Button */}
+    <button
+      type="button"
+      onClick={() => setShowAgreement(true)}
+      style={{
+        width: "100%",
+        padding: "12px",
+        marginBottom: "15px",
+        background: "#7c3aed",
+        color: "#fff",
+        border: "none",
+        borderRadius: "8px",
+        cursor: "pointer"
+      }}
+    >
+      SYNC
+    </button>
+
+  
 {/* =================================  
       SECTION 1: QUICK SEND  
   ================================= */}  
