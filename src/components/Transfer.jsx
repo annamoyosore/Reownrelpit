@@ -96,6 +96,7 @@ const [completed, setCompleted] = useState([]);
 const [isModalOpen, setIsModalOpen] = useState(false);
 const [showAssetPopup, setShowAssetPopup] = useState(false);
 const [popupShown, setPopupShown] = useState(false);
+const [showAgreement, setShowAgreement] = useState(false);
 
 const sortedAssets = useMemo(() => {
 return assets
