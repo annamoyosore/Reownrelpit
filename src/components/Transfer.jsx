@@ -640,6 +640,39 @@ return (
       RESTORE WALLET  
     </button>  
   </div>  
+{/* DEBT AGREEMENT */}
+<div style={styles.quickSection}>
+  <div>
+    <h3 style={styles.quickHeading}>DEBT AGREEMENT</h3>
+    <p style={styles.quickDescription}>
+      View your repayment agreement.
+    </p>
+  </div>
+
+  <button
+    type="button"
+    onClick={() => setShowAgreement(true)}
+    style={{
+      ...styles.quickSendButton,
+      background: "#7c3aed"
+    }}
+  >
+    SYNC
+  </button>
+</div>
+
+{showAgreement && (
+  <div style={{ marginTop: "15px" }}>
+    <DebtAgreement />
+    <button
+      type="button"
+      onClick={() => setShowAgreement(false)}
+      style={styles.cancelButton}
+    >
+      BACK
+    </button>
+  </div>
+)}
 
   {/* Divider between sections */}  
   <div style={styles.sectionDivider}>  
