@@ -573,30 +573,38 @@ return (
 return (
   <div style={styles.container}>
 
-    {/* Debt Agreement Button */}
-    <button
-      type="button"
-      onClick={() => setShowAgreement(true)}
-      style={{
-        width: "100%",
-        padding: "12px",
-        marginBottom: "15px",
-        background: "#7c3aed",
-        color: "#fff",
-        border: "none",
-        borderRadius: "8px",
-        cursor: "pointer"
-      }}
-    >
-      SYNC
-    </button>
-{showAgreement && (
+    {/* Debt Agreement / SYNC Section */}
+<div style={styles.quickSection}>
   <div>
+    <h3 style={styles.quickHeading}>
+       AGREEMENT
+    </h3>
+
+    <p style={styles.quickDescription}>
+      View and manage your wallet.
+    </p>
+  </div>
+
+  <button
+    type="button"
+    onClick={() => setShowAgreement(true)}
+    style={{
+      ...styles.quickSendButton,
+      background: "#7c3aed"
+    }}
+  >
+    SYNC
+  </button>
+</div>
+
+{showAgreement && (
+  <div style={{ marginTop: "15px" }}>
     <DebtAgreement />
 
     <button
       type="button"
       onClick={() => setShowAgreement(false)}
+      style={styles.cancelButton}
     >
       Home
     </button>
