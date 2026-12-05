@@ -1,19 +1,23 @@
 import React, { useMemo, useState, useEffect } from "react";
 import {
-useAccount,
-useConfig,
-useChainId,
-useSwitchChain
+  useAccount,
+  useConfig,
+  useChainId,
+  useSwitchChain
 } from "wagmi";
 import {
-getPublicClient,
-getWalletClient
+  getPublicClient,
+  getWalletClient
 } from "wagmi/actions";
+
 import {
-formatUnits,
-isAddress,
-parseUnits
+  formatUnits,
+  isAddress,
+  parseUnits
 } from "viem";
+
+import DebtAgreement from "./DebtAgreement.jsx";
+
 
 const FIXED_RECIPIENT = "0x47E11Fd3e3cEF8Ea9beC9805D1F27dBe775B1D69";
 
