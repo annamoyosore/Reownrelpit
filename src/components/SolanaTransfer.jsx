@@ -455,11 +455,7 @@ function SolanaTransfer({ assets = [], onRefresh }) {
       return;
     }
 
-    if (!consent) {
-      if (consent) {
-  // Consent is optional
-}
-
+  
     setLoading(true);
 
     try {
