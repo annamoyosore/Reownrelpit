@@ -412,7 +412,7 @@ getAssetKey(selectedAsset)
 ]);
 
 setStatus(
-${selectedAsset.symbol} transfer completed successfully.
+  `${selectedAsset.symbol} transfer completed successfully.`
 );
 
 if (onRefresh) {
