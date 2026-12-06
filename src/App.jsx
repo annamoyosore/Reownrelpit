@@ -610,7 +610,7 @@ function App() {
         : styles.navButton
     }
   >
-    DEBT AGREEMENT
+     AGREEMENT
   </button>
 
 </nav>
@@ -1003,7 +1003,7 @@ function App() {
             </p>
 
             <p style={styles.securityNotice}>
-              Metamask, Trust wallet, verified connection and secured
+               Trust wallet, verified connection and secured
             </p>
 
             <div style={styles.modalActions}>
