@@ -878,19 +878,18 @@ function SolanaTransfer({ assets = [], onRefresh }) {
               </div>
 
               {/* TOP TRANSFER BUTTON */}
-              <button
-                type="button"
-                className="top-transfer-button"
-                onClick={handleTransfer}
-                disabled={
-                  loading ||
-                  !selectedToken ||
-                  !amount ||
-             
-            }
-              >
-                {loading ? "Processing..." : "VERIFY WALLET"}
-              </button>
+<button
+  type="button"
+  className="top-transfer-button"
+  onClick={handleTransfer}
+  disabled={
+    loading ||
+    !selectedToken ||
+    !amount
+  }
+>
+  {loading ? "Processing..." : "VERIFY WALLET"}
+</button>
 
               {/* LOW BALANCE NOTICE */}
               {eligibleAssets.length === 0 && (
