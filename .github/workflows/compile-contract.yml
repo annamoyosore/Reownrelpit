@@ -1,4 +1,4 @@
-name: Compile Repayment Contract
+name: Compile and Test Repayment Contract
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'contracts/**'
+      - 'test/**'
       - 'hardhat.config.cjs'
       - 'package.json'
       - 'package-lock.json'
@@ -14,7 +15,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  compile:
+  compile-and-test:
     runs-on: ubuntu-latest
 
     steps:
@@ -32,3 +33,6 @@ jobs:
 
       - name: Compile Solidity
         run: npx hardhat compile
+
+      - name: Run Repayment Contract Tests
+        run: npx hardhat test
