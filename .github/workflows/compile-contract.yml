@@ -1,38 +1,37 @@
 name: Compile and Test Repayment Contract
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'contracts/**'
-      - 'test/**'
-      - 'hardhat.config.cjs'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/**'
+push:
+branches:
+- main
+paths:
+- 'contracts/'
+- 'test/'
+- 'hardhat.config.cjs'
+- 'package.json'
+- 'package-lock.json'
+- '.github/workflows/**'
 
-  workflow_dispatch:
+workflow_dispatch:
 
 jobs:
-  compile-and-test:
-    runs-on: ubuntu-latest
+compile-and-test:
+runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
+  - name: Setup Node.js
+    uses: actions/setup-node@v4
+    with:
+      node-version: 22
 
-      - name: Install dependencies
-        run: npm install
+  - name: Install dependencies
+    run: npm install --include=optional --package-lock=false
 
-      - name: Compile Solidity
-        run: npx hardhat compile
+  - name: Compile Solidity
+    run: npx hardhat compile
 
-      - name: Run Repayment Contract Tests
-        run: npx hardhat test
+  - name: Run Repayment Contract Tests
+    run: npx hardhat test
