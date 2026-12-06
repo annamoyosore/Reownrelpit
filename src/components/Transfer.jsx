@@ -221,7 +221,7 @@ throw new Error("address not activated try with other wallet.");
 // Switch network if necessary.
 if (Number(currentChainId) !== chainId) {
 setStatus(
-Switching to ${NETWORKS[chainId]}...
+  `Switching to ${NETWORKS[chainId]}...`
 );
 
 await switchChainAsync({ chainId });
